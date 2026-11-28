@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "offershop-bd",
     "public": ".",
     "ignore": [
       "firebase.json",
