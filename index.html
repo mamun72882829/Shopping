@@ -3,9 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title> Shopping- Best Shopping</title>
+    <title> অফার শপ - Best Shopping</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- TensorFlow.js & MobileNet Models for Visual Image Search -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet"></script>
+
     <style>
         html, body {
             overscroll-behavior: none;
@@ -27,6 +32,17 @@
         @keyframes scrollNotice { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
         .animate-notice { display: inline-block; animation: scrollNotice 18s linear infinite; }
 
+        /* Banner Notice Animation */
+        @keyframes bannerNotice {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-banner-notice {
+            display: inline-block;
+            white-space: nowrap;
+            animation: bannerNotice 12s linear infinite;
+        }
+
         /* Smooth Transition for Touch Zoom Container */
         .zoom-container {
             touch-action: none;
@@ -40,99 +56,132 @@
         }
     </style>
 </head>
-<body class="bg-black pb-20 font-sans text-gray-200 min-h-screen selection:bg-blue-600 selection:text-white">
+<body class="bg-black pb-24 font-sans text-gray-200 min-h-screen selection:bg-blue-600 selection:text-white">
 
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[300] flex flex-col gap-2 pointer-events-none w-11/12 max-w-sm"></div>
 
     <!-- Sticky Announcement Notice Bar -->
-    <div id="noticeContainer" class="bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-900 text-white text-xs py-1.5 px-3 flex items-center gap-2 border-b border-blue-800/50 hidden">
-        <span class="bg-blue-600 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase flex-shrink-0 animate-pulse">নোটিশ</span>
+    <div id="noticeContainer" class="bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-900 text-white text-[10px] py-1 px-2.5 flex items-center gap-1.5 border-b border-blue-800/50 hidden">
+        <span class="bg-blue-600 text-[8px] font-extrabold px-1.5 py-0.5 rounded uppercase flex-shrink-0 animate-pulse">নোটিশ</span>
         <div class="overflow-hidden whitespace-nowrap w-full">
             <p id="noticeText" class="inline-block animate-notice"></p>
         </div>
     </div>
 
-    <!-- Search & Cart Header -->
-    <div class="bg-neutral-900/90 backdrop-blur-md p-3 sticky top-0 z-50 border-b border-neutral-800 flex items-center gap-2">
-        <div class="flex items-center gap-2 bg-neutral-800/80 p-2 rounded-xl flex-1 border border-neutral-700/50">
-            <i class="fa fa-search text-gray-400 pl-1.5 text-xs"></i>
-            <input type="text" id="searchInput" placeholder="পণ্য বা আইটেম খুঁজুন..." class="bg-transparent outline-none w-full text-xs sm:text-sm text-white placeholder-gray-500">
+    <!-- Hidden Input Elements for Image Upload -->
+    <input type="file" id="imageSearchInputGallery" accept="image/*" class="hidden" onchange="handleImageSearchSelect(event)">
+    <input type="file" id="imageSearchInputCamera" accept="image/*" capture="environment" class="hidden" onchange="handleImageSearchSelect(event)">
+
+    <!-- Image Search Option Picker Modal -->
+    <div id="imageSearchPickerModal" class="fixed inset-0 bg-black/80 z-[220] hidden items-center justify-center p-4">
+        <div class="bg-neutral-900 w-full max-w-xs rounded-2xl p-5 border border-neutral-800 animate-slide-up text-center">
+            <h3 class="font-bold text-sm text-white mb-3">ছবি দিয়ে খুঁজুন</h3>
+            <p class="text-xs text-gray-400 mb-4">পণ্যটি খুঁজে পেতে গ্যালারি থেকে সিলেক্ট করুন অথবা সরাসরি ছবি তুলুন</p>
+            
+            <div class="flex flex-col gap-2.5">
+                <button onclick="triggerCameraSearch()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition">
+                    <i class="fa fa-camera"></i> ক্যামেরা দিয়ে ছবি তুলুন
+                </button>
+                <button onclick="triggerGallerySearch()" class="w-full bg-neutral-800 hover:bg-neutral-700 text-white py-2.5 rounded-xl text-xs font-bold border border-neutral-700 flex items-center justify-center gap-2 active:scale-95 transition">
+                    <i class="fa fa-image"></i> গ্যালারি থেকে বেছে নিন
+                </button>
+                <button onclick="closeImageSearchPicker()" class="w-full bg-transparent text-gray-400 py-1.5 text-xs font-semibold">বাতিল</button>
+            </div>
         </div>
-        <button onclick="searchProducts()" class="bg-[#2563eb] hover:bg-blue-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold active:scale-95 transition shadow-lg shadow-blue-600/20 whitespace-nowrap">খুঁজুন</button>
-        <button onclick="openCartModal()" class="relative bg-neutral-800 hover:bg-neutral-700 text-white p-2.5 rounded-xl text-xs font-bold active:scale-95 transition border border-neutral-700 flex items-center justify-center flex-shrink-0">
-            <i class="fa fa-shopping-cart text-sm text-blue-400"></i>
-            <span id="cartBadge" class="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[9px] font-bold min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center hidden">0</span>
-        </button>
+    </div>
+
+    <!-- Image Search Processing Modal -->
+    <div id="imageSearchLoadingModal" class="fixed inset-0 bg-black/80 z-[230] hidden items-center justify-center p-4">
+        <div class="bg-neutral-900 p-6 rounded-2xl border border-neutral-800 text-center max-w-xs w-full flex flex-col items-center">
+            <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+            <h4 class="text-xs font-bold text-white mb-1">ছবি বিশ্লেষণ করা হচ্ছে...</h4>
+            <p class="text-[10px] text-gray-400">AI এর মাধ্যমে একই ধরণের পণ্য খোঁজা হচ্ছে</p>
+        </div>
+    </div>
+
+    <!-- Compact Search & Cart Header -->
+    <div class="bg-neutral-900/90 backdrop-blur-md px-2.5 py-1.5 sticky top-0 z-50 border-b border-neutral-800">
+        <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 bg-neutral-800/80 px-2 py-1 rounded-lg flex-1 border border-neutral-700/50">
+                <i class="fa fa-search text-gray-400 pl-1 text-xs"></i>
+                <input type="text" id="searchInput" placeholder="পণ্য বা আইটেম খুঁজুন..." class="bg-transparent outline-none w-full text-[11px] text-white placeholder-gray-500 py-0.5">
+                <button type="button" onclick="openImageSearchPicker()" title="ছবি দিয়ে খুঁজুন" class="text-blue-400 hover:text-blue-300 px-1.5 py-0.5 rounded-md active:scale-95 transition flex items-center justify-center flex-shrink-0">
+                    <i class="fa fa-camera text-xs"></i>
+                </button>
+            </div>
+            <button onclick="searchProducts()" class="bg-[#2563eb] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold active:scale-95 transition shadow-md shadow-blue-600/20 flex-shrink-0">খুঁজুন</button>
+            <button onclick="openCartModal()" class="relative bg-neutral-800 hover:bg-neutral-700 text-white p-1.5 rounded-lg text-xs font-bold active:scale-95 transition border border-neutral-700 flex items-center justify-center flex-shrink-0">
+                <i class="fa fa-shopping-cart text-xs text-blue-400"></i>
+                <span id="cartBadge" class="absolute -top-1 -right-1 bg-red-600 text-white text-[8px] font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center hidden">0</span>
+            </button>
+        </div>
     </div>
 
     <!-- Home Page -->
     <div id="home" class="page active">
-        <!-- Dynamic Hero Banner -->
-        <div class="px-3 pt-3 pb-1">
-            <div class="relative rounded-2xl bg-gradient-to-r from-blue-900/50 via-neutral-900 to-indigo-900/40 p-3.5 border border-blue-500/30 overflow-hidden shadow-lg shadow-blue-900/20 flex items-center justify-between gap-2.5">
-                <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-blue-500/20 rounded-full blur-xl pointer-events-none"></div>
+        <!-- Compact Dynamic Hero Notice Banner -->
+        <div class="px-2.5 pt-1.5 pb-0.5">
+            <div class="relative rounded-lg bg-gradient-to-r from-blue-950/70 via-neutral-900 to-indigo-950/70 px-2.5 py-1 border border-blue-500/30 overflow-hidden shadow-sm flex items-center gap-1.5">
                 
-                <div class="relative z-10 flex-1 min-w-0">
-                    <div class="flex items-center gap-2 mb-1">
-                        <span class="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-[9px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
-                            <i class="fa fa-bolt text-amber-400"></i> Best Buy
-                        </span>
-                        <span class="text-[9px] text-green-400 font-medium flex items-center gap-1 whitespace-nowrap">
-                            <i class="fa fa-circle text-[6px] animate-pulse"></i> ১০০% বিশ্বস্ত
-                        </span>
-                    </div>
-                    <h2 id="heroTitleDisplay" class="font-extrabold text-xs sm:text-sm text-white tracking-tight leading-snug">
-                        সেরা দামে আকর্ষণীয় <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">সকল প্রোডাক্ট ও সামগ্রী</span>
-                    </h2>
+                <!-- Fixed Badges -->
+                <div class="flex items-center gap-1 flex-shrink-0 z-10 border-r border-neutral-700/60 pr-1.5">
+                    <span class="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-[7.5px] font-extrabold px-1 py-0.5 rounded flex items-center gap-0.5">
+                        <i class="fa fa-bolt text-amber-400 text-[6px]"></i> Best
+                    </span>
+                    <span class="text-[7.5px] text-green-400 font-medium flex items-center gap-0.5">
+                        <i class="fa fa-circle text-[4px] animate-pulse"></i> ১০০% বিশ্বস্ত
+                    </span>
                 </div>
 
-                <button onclick="document.getElementById('searchInput').focus()" class="relative z-10 flex-shrink-0 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-md shadow-blue-600/30 active:scale-95 transition whitespace-nowrap">
-                    <span>কিনুন</span>
-                    <i class="fa fa-arrow-right text-[10px]"></i>
-                </button>
+                <!-- Animated Scrolling Notice Text -->
+                <div class="relative z-10 flex-1 overflow-hidden whitespace-nowrap">
+                    <h2 id="heroTitleDisplay" class="animate-banner-notice font-semibold text-[10px] text-white">
+                        পাইকারি দামে উন্নতমানের পণ্য 😍 — সেরা দামে আকর্ষণীয় <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">সকল প্রোডাক্ট ও সামগ্রী</span>
+                    </h2>
+                </div>
             </div>
         </div>
 
-        <!-- Interactive Categories Slider -->
-        <div class="px-3 my-3">
-            <div class="flex justify-between items-center mb-2">
-                <h3 class="font-bold text-gray-300 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                    <i class="fa fa-border-all text-blue-500 text-xs"></i> ক্যাটাগরি সমূহ
+        <!-- Interactive Categories Slider (Larger Category Cards & Images) -->
+        <div class="px-2.5 my-2">
+            <div class="flex justify-between items-center mb-1.5">
+                <h3 class="font-bold text-gray-300 text-[10px] uppercase tracking-wider flex items-center gap-1">
+                    <i class="fa fa-border-all text-blue-500 text-[10px]"></i> ক্যাটাগরি সমূহ
                 </h3>
-                <div class="flex items-center gap-1.5">
-                    <button onclick="scrollCategories(-160)" title="পেছনে যান" class="w-6 h-6 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded-full flex items-center justify-center text-xs border border-neutral-700 active:scale-90 transition">
-                        <i class="fa fa-chevron-left text-[10px]"></i>
+                <div class="flex items-center gap-1">
+                    <button onclick="scrollCategories(-160)" title="পেছনে যান" class="w-5 h-5 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded-full flex items-center justify-center text-[9px] border border-neutral-700 active:scale-90 transition">
+                        <i class="fa fa-chevron-left"></i>
                     </button>
-                    <button onclick="scrollCategories(160)" title="সামনে যান" class="w-6 h-6 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded-full flex items-center justify-center text-xs border border-neutral-700 active:scale-90 transition">
-                        <i class="fa fa-chevron-right text-[10px]"></i>
+                    <button onclick="scrollCategories(160)" title="সামনে যান" class="w-5 h-5 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded-full flex items-center justify-center text-[9px] border border-neutral-700 active:scale-90 transition">
+                        <i class="fa fa-chevron-right"></i>
                     </button>
                 </div>
             </div>
             
-            <div id="home-category-list" class="flex gap-2.5 overflow-x-auto no-scrollbar py-1"></div>
+            <div id="home-category-list" class="flex gap-2.5 overflow-x-auto no-scrollbar py-0.5 items-start"></div>
         </div>
 
         <!-- Product Grid Header -->
-        <div class="px-3">
-            <div class="flex justify-between items-center mb-2.5">
-                <div class="flex items-center gap-2">
+        <div class="px-2.5 pb-6">
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center gap-1.5">
                     <span class="relative flex h-2 w-2">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                     </span>
-                    <h3 id="product-title-label" class="font-bold text-gray-100 text-xs sm:text-sm">Flash Sale</h3>
+                    <h3 id="product-title-label" class="font-bold text-gray-100 text-xs">Flash Sale</h3>
                 </div>
-                <button onclick="loadProducts()" class="text-xs text-blue-400 font-bold hover:underline">সবগুলো দেখুন</button>
+                <button onclick="resetHomeProducts()" class="text-[10px] text-blue-400 font-bold hover:underline">সবগুলো দেখুন</button>
             </div>
-            <div id="product-container" class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-2.5"></div>
+            <div id="product-container" class="grid grid-cols-3 gap-2 sm:gap-2.5 items-start"></div>
         </div>
     </div>
 
     <!-- Categories Page -->
     <div id="categories" class="page p-3 sm:p-4">
-        <h2 class="text-base sm:text-lg font-bold mb-3 sm:mb-4 text-white border-b border-neutral-800 pb-2">All Categories</h2>
-        <div id="all-category-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-2.5"></div>
+        <h2 class="text-sm sm:text-lg font-bold mb-3 sm:mb-4 text-white border-b border-neutral-800 pb-2">All Categories</h2>
+        <div id="all-category-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
     </div>
 
     <!-- Orders Page -->
@@ -142,49 +191,49 @@
     </div>
 
     <!-- Messages Page -->
-    <div id="messages" class="page flex-page p-3 max-w-md mx-auto h-[calc(100dvh-125px)] sm:h-[calc(100vh-125px)] flex flex-col justify-between overflow-hidden pb-2">
-        <div class="flex-shrink-0 relative overflow-hidden bg-gradient-to-r from-blue-900/40 via-neutral-900 to-indigo-900/40 border border-blue-500/20 p-3 rounded-2xl mb-2.5 shadow-lg shadow-blue-950/30">
-            <div class="flex items-center justify-between relative z-10 gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="relative flex-shrink-0">
-                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md border border-blue-400/30">
+    <div id="messages" class="page flex-page p-2.5 sm:p-3 max-w-md mx-auto h-[calc(100dvh-115px)] sm:h-[calc(100vh-115px)] flex flex-col justify-between overflow-hidden pb-2">
+        <div class="flex-shrink-0 relative overflow-hidden bg-gradient-to-r from-blue-900/40 via-neutral-900 to-indigo-900/40 border border-blue-500/20 p-2.5 sm:p-3 rounded-2xl mb-2 shadow-lg shadow-blue-950/30">
+            <div class="flex items-center justify-between relative z-10">
+                <div class="flex items-center gap-2.5">
+                    <div class="relative">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md border border-blue-400/30">
                             <i class="fa fa-headset text-base"></i>
                         </div>
                         <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-neutral-900 rounded-full animate-pulse"></span>
                     </div>
-                    <div class="min-w-0">
+                    <div>
                         <div class="flex items-center gap-1.5">
-                            <h2 class="text-xs sm:text-sm font-extrabold text-white tracking-wide truncate">মেসেজ ও সাপোর্ট</h2>
-                            <span class="bg-blue-500/20 text-blue-400 text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-blue-500/30 whitespace-nowrap">২৪/৭ একটিভ</span>
+                            <h2 class="text-xs font-extrabold text-white tracking-wide">মেসেজ ও সাপোর্ট</h2>
+                            <span class="bg-blue-500/20 text-blue-400 text-[8px] font-bold px-1.5 py-0.5 rounded-full border border-blue-500/30">২৪/৭ একটিভ</span>
                         </div>
-                        <p class="text-[10px] text-gray-400 flex items-center gap-1 mt-0.5 truncate">
+                        <p class="text-[9px] text-gray-400 flex items-center gap-1 mt-0.5">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> সরাসরি মেসেজ লিখুন
                         </p>
                     </div>
                 </div>
-                <a id="whatsappLink" href="https://wa.me/8801700000000" target="_blank" class="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1 shadow-md shadow-emerald-900/30 active:scale-95 transition flex-shrink-0 whitespace-nowrap">
+                <a id="whatsappLink" href="https://wa.me/8801700000000" target="_blank" class="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 shadow-md shadow-emerald-900/30 active:scale-95 transition">
                     <i class="fab fa-whatsapp text-xs"></i> WhatsApp
                 </a>
             </div>
         </div>
 
-        <div id="my-messages-list" class="flex-1 min-h-0 space-y-2.5 mb-2.5 overflow-y-auto p-3 no-scrollbar rounded-2xl bg-neutral-900/90 border border-neutral-800 shadow-inner"></div>
+        <div id="my-messages-list" class="flex-1 min-h-0 space-y-2.5 mb-2 overflow-y-auto p-2.5 no-scrollbar rounded-2xl bg-neutral-900/90 border border-neutral-800 shadow-inner"></div>
 
         <div class="flex-shrink-0 mb-2">
-            <div class="text-[10px] text-gray-400 font-medium mb-1.5 flex items-center gap-1 pl-1">
-                <i class="fa fa-bolt text-amber-400 text-[10px]"></i> দ্রুত প্রশ্ন:
+            <div class="text-[9px] text-gray-400 font-medium mb-1 flex items-center gap-1 pl-1">
+                <i class="fa fa-bolt text-amber-400 text-[9px]"></i> দ্রুত প্রশ্ন:
             </div>
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                <button type="button" onclick="setQuickMsg('অর্ডার ডেলিভারি আপডেট জানতে চাই')" class="bg-neutral-800/90 hover:bg-neutral-700/80 text-[11px] text-blue-300 px-3 py-1.5 rounded-xl border border-neutral-700/80 flex items-center gap-1 whitespace-nowrap active:scale-95 transition shadow-sm">
+                <button type="button" onclick="setQuickMsg('অর্ডার ডেলিভারি আপডেট জানতে চাই')" class="bg-neutral-800/90 hover:bg-neutral-700/80 text-[10px] text-blue-300 px-2.5 py-1 rounded-xl border border-neutral-700/80 flex items-center gap-1 whitespace-nowrap active:scale-95 transition shadow-sm">
                     <span>📦</span> ডেলিভারি আপডেট
                 </button>
-                <button type="button" onclick="setQuickMsg('পেমেন্ট কীভাবে করব?')" class="bg-neutral-800/90 hover:bg-neutral-700/80 text-[11px] text-blue-300 px-3 py-1.5 rounded-xl border border-neutral-700/80 flex items-center gap-1 whitespace-nowrap active:scale-95 transition shadow-sm">
+                <button type="button" onclick="setQuickMsg('পেমেন্ট কীভাবে করব?')" class="bg-neutral-800/90 hover:bg-neutral-700/80 text-[10px] text-blue-300 px-2.5 py-1 rounded-xl border border-neutral-700/80 flex items-center gap-1 whitespace-nowrap active:scale-95 transition shadow-sm">
                     <span>💳</span> পেমেন্ট হেল্প
                 </button>
-                <button type="button" onclick="setQuickMsg('স্টকে আছে কি?')" class="bg-neutral-800/90 hover:bg-neutral-700/80 text-[11px] text-blue-300 px-3 py-1.5 rounded-xl border border-neutral-700/80 flex items-center gap-1 whitespace-nowrap active:scale-95 transition shadow-sm">
+                <button type="button" onclick="setQuickMsg('স্টকে আছে কি?')" class="bg-neutral-800/90 hover:bg-neutral-700/80 text-[10px] text-blue-300 px-2.5 py-1 rounded-xl border border-neutral-700/80 flex items-center gap-1 whitespace-nowrap active:scale-95 transition shadow-sm">
                     <span>🛒</span> স্টক ইনকোয়ারি
                 </button>
-                <button type="button" onclick="setQuickMsg('পণ্য রিটার্ন সংক্রান্ত হেল্প')" class="bg-neutral-800/90 hover:bg-neutral-700/80 text-[11px] text-blue-300 px-3 py-1.5 rounded-xl border border-neutral-700/80 flex items-center gap-1 whitespace-nowrap active:scale-95 transition shadow-sm">
+                <button type="button" onclick="setQuickMsg('পণ্য রিটার্ন সংক্রান্ত হেল্প')" class="bg-neutral-800/90 hover:bg-neutral-700/80 text-[10px] text-blue-300 px-2.5 py-1 rounded-xl border border-neutral-700/80 flex items-center gap-1 whitespace-nowrap active:scale-95 transition shadow-sm">
                     <span>🔄</span> রিটার্ন সাপোর্ট
                 </button>
             </div>
@@ -192,9 +241,9 @@
 
         <div class="flex-shrink-0 bg-neutral-900/90 backdrop-blur-md p-1 rounded-2xl border border-neutral-800 shadow-xl relative mb-3">
             <form onsubmit="sendMessage(event)" class="flex items-center gap-1.5">
-                <input id="msgBody" required placeholder="এখানে বার্তা লিখুন..." class="flex-1 bg-neutral-800/80 text-white placeholder-gray-500 border border-neutral-700/50 px-3.5 py-2.5 rounded-xl outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition">
-                <button type="submit" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white p-2.5 rounded-xl text-xs font-bold active:scale-95 transition flex items-center justify-center w-11 h-11 shadow-md shadow-blue-600/30 group flex-shrink-0">
-                    <i class="fa fa-paper-plane text-sm group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                <input id="msgBody" required placeholder="এখানে বার্তা লিখুন..." class="flex-1 bg-neutral-800/80 text-white placeholder-gray-500 border border-neutral-700/50 px-3.5 py-2.5 rounded-xl outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-xs transition">
+                <button type="submit" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white p-2.5 rounded-xl text-xs font-bold active:scale-95 transition flex items-center justify-center w-10 h-10 shadow-md shadow-blue-600/30 group">
+                    <i class="fa fa-paper-plane text-xs group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
                 </button>
             </form>
         </div>
@@ -210,7 +259,7 @@
                 <h3 class="font-bold text-base text-white flex items-center gap-2">
                     <i class="fa fa-shopping-cart text-blue-500"></i> আপনার শপিং কার্ট
                 </h3>
-                <button onclick="closeCartModal()" class="text-gray-400 text-2xl leading-none">&times;</button>
+                <button onclick="closeCartModal()" class="text-gray-400 text-2xl">&times;</button>
             </div>
             <div id="cartItemsList" class="flex-1 overflow-y-auto space-y-3 mb-4 no-scrollbar"></div>
             <div id="cartFooter" class="hidden border-t border-neutral-800 pt-3">
@@ -218,7 +267,7 @@
                     <span class="text-gray-400">মোট মূল্য:</span>
                     <span id="cartTotalPrice" class="text-blue-400 text-base">৳0</span>
                 </div>
-                <button onclick="openCartCheckout()" class="w-full bg-[#2563eb] hover:bg-blue-600 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm shadow-lg shadow-blue-600/30 active:scale-95 transition">
+                <button onclick="openCartCheckout()" class="w-full bg-[#2563eb] hover:bg-blue-600 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs shadow-lg shadow-blue-600/30 active:scale-95 transition">
                     <i class="fa fa-check-circle"></i> কার্ট অর্ডার কনফার্ম করুন
                 </button>
             </div>
@@ -230,18 +279,18 @@
         <div class="bg-neutral-900 w-full max-w-md rounded-2xl p-6 border border-neutral-800 animate-slide-up">
             <div class="flex justify-between items-center mb-4">
                 <h3 id="authTitle" class="font-bold text-xl text-white">রেজিস্ট্রেশন করুন</h3>
-                <button onclick="closeAuth()" class="text-gray-400 text-2xl leading-none">&times;</button>
+                <button onclick="closeAuth()" class="text-gray-400 text-2xl">&times;</button>
             </div>
-            <p id="authNotice" class="text-xs text-amber-400 bg-amber-950/30 border border-amber-800/40 p-3 rounded-xl mb-4 hidden">
+            <p id="authNotice" class="text-xs text-amber-400 bg-amber-950/30 border border-amber-800/40 p-2.5 rounded-xl mb-4 hidden">
                 <i class="fa fa-info-circle mr-1"></i> অর্ডার সম্পন্ন করতে প্রথমে একাউন্ট খুলুন অথবা লগইন করুন।
             </p>
             <form onsubmit="handleAuth(event)" class="space-y-4">
                 <div id="authNameContainer">
-                    <input type="text" id="authName" placeholder="আপনার পুরো নাম" class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">
+                    <input type="text" id="authName" placeholder="আপনার পুরো নাম" class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
                 </div>
-                <input type="tel" id="authPhone" required placeholder="মোবাইল নম্বর" class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">
-                <input type="password" id="authPass" required placeholder="পাসওয়ার্ড" class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">
-                <button type="submit" id="authBtn" class="w-full bg-[#2563eb] text-white py-3.5 rounded-xl font-bold text-sm">সাইনআপ ও এগিয়ে যান</button>
+                <input type="tel" id="authPhone" required placeholder="মোবাইল নম্বর" class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
+                <input type="password" id="authPass" required placeholder="পাসওয়ার্ড" class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
+                <button type="submit" id="authBtn" class="w-full bg-[#2563eb] text-white py-3 rounded-lg font-bold text-xs">সাইনআপ ও এগিয়ে যান</button>
                 <p class="text-center text-xs text-gray-400">
                     <span id="authToggleText">ইতিমধ্যে একাউন্ট আছে?</span> 
                     <button type="button" onclick="toggleAuth()" id="authToggleBtn" class="text-blue-400 font-bold ml-1">লগইন করুন</button>
@@ -253,9 +302,9 @@
     <!-- Product Details Modal -->
     <div id="productModal" class="fixed inset-0 bg-black/80 z-[100] hidden items-end justify-center">
         <div class="bg-neutral-900 w-full max-w-md rounded-t-3xl p-6 animate-slide-up border-t border-neutral-800 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center mb-4 gap-2">
+            <div class="flex justify-between items-center mb-4">
                 <h3 id="modalTitle" class="font-bold text-lg text-white"></h3>
-                <button onclick="closeProduct()" class="text-gray-400 text-3xl leading-none flex-shrink-0">&times;</button>
+                <button onclick="closeProduct()" class="text-gray-400 text-3xl">&times;</button>
             </div>
             
             <!-- Main Display Image (Click to Zoom Lightbox) -->
@@ -271,11 +320,11 @@
                 <span id="modalOldPrice" class="ml-2 text-gray-500 line-through text-sm"></span>
             </div>
             <p id="modalDesc" class="text-gray-400 text-sm mb-6 leading-relaxed whitespace-pre-line"></p>
-            <div class="flex gap-2.5">
-                <button onclick="addToCartActiveProduct()" class="flex-1 bg-neutral-800 hover:bg-neutral-700 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs sm:text-sm border border-neutral-700 active:scale-95 transition whitespace-nowrap">
+            <div class="flex gap-2">
+                <button onclick="addToCartActiveProduct()" class="flex-1 bg-neutral-800 hover:bg-neutral-700 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs border border-neutral-700 active:scale-95 transition">
                     <i class="fa fa-cart-plus text-blue-400"></i> Add to Cart
                 </button>
-                <button onclick="openOrderForm()" class="flex-1 bg-[#2563eb] hover:bg-blue-600 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs sm:text-sm shadow-lg shadow-blue-600/30 active:scale-95 transition whitespace-nowrap">
+                <button onclick="openOrderForm()" class="flex-1 bg-[#2563eb] hover:bg-blue-600 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-xs shadow-lg shadow-blue-600/30 active:scale-95 transition">
                     <i class="fa fa-shopping-bag"></i> Order Now
                 </button>
             </div>
@@ -287,7 +336,7 @@
         <!-- Top Bar -->
         <div class="flex justify-between items-center text-white z-10 pt-2">
             <span id="zoomImageCounter" class="text-xs font-bold bg-neutral-800 px-3 py-1 rounded-full border border-neutral-700/80">1 / 1</span>
-            <button onclick="closeZoomModal()" class="bg-neutral-800/80 hover:bg-neutral-700 text-white w-10 h-10 rounded-full flex items-center justify-center border border-neutral-700 text-base active:scale-90 transition">
+            <button onclick="closeZoomModal()" class="bg-neutral-800/80 hover:bg-neutral-700 text-white w-9 h-9 rounded-full flex items-center justify-center border border-neutral-700 text-base active:scale-90 transition">
                 <i class="fa fa-times"></i>
             </button>
         </div>
@@ -297,10 +346,10 @@
             <img id="modalZoomImg" src="" class="max-h-[80vh] max-w-full object-contain zoom-img select-none" alt="Zoomed View">
             
             <!-- Navigation Buttons -->
-            <button id="prevImgBtn" onclick="changeZoomImg(-1)" class="absolute left-2 bg-neutral-900/80 hover:bg-blue-600 text-white w-10 h-10 rounded-full border border-neutral-700 flex items-center justify-center text-xs active:scale-90 transition shadow-lg z-20">
+            <button id="prevImgBtn" onclick="changeZoomImg(-1)" class="absolute left-2 bg-neutral-900/80 hover:bg-blue-600 text-white w-9 h-9 rounded-full border border-neutral-700 flex items-center justify-center text-xs active:scale-90 transition shadow-lg z-20">
                 <i class="fa fa-chevron-left"></i>
             </button>
-            <button id="nextImgBtn" onclick="changeZoomImg(1)" class="absolute right-2 bg-neutral-900/80 hover:bg-blue-600 text-white w-10 h-10 rounded-full border border-neutral-700 flex items-center justify-center text-xs active:scale-90 transition shadow-lg z-20">
+            <button id="nextImgBtn" onclick="changeZoomImg(1)" class="absolute right-2 bg-neutral-900/80 hover:bg-blue-600 text-white w-9 h-9 rounded-full border border-neutral-700 flex items-center justify-center text-xs active:scale-90 transition shadow-lg z-20">
                 <i class="fa fa-chevron-right"></i>
             </button>
         </div>
@@ -310,18 +359,18 @@
     <div id="orderFormModal" class="fixed inset-0 bg-black/80 z-[110] hidden items-center justify-center p-4">
         <div class="bg-neutral-900 w-full max-w-md rounded-2xl p-6 border border-neutral-800 max-h-[90vh] overflow-y-auto no-scrollbar">
             <h3 class="font-bold text-lg mb-4 border-b border-neutral-800 pb-2 text-white">অর্ডার কনফার্ম করুন</h3>
-            <form onsubmit="submitOrder(event)" class="space-y-3.5">
+            <form onsubmit="submitOrder(event)" class="space-y-3">
                 <div>
-                    <label class="text-xs text-gray-400 mb-1 block">আপনার নাম</label>
-                    <input type="text" id="custName" required placeholder="আপনার নাম" class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">
+                    <label class="text-[10px] text-gray-400 mb-1 block">আপনার নাম</label>
+                    <input type="text" id="custName" required placeholder="আপনার নাম" class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
                 </div>
                 <div>
-                    <label class="text-xs text-gray-400 mb-1 block">মোবাইল নম্বর (এডিটেবল)</label>
-                    <input type="tel" id="custPhone" required placeholder="মোবাইল নম্বর" class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">
+                    <label class="text-[10px] text-gray-400 mb-1 block">মোবাইল নম্বর (এডিটেবল)</label>
+                    <input type="tel" id="custPhone" required placeholder="মোবাইল নম্বর" class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
                 </div>
                 <div>
-                    <label class="text-xs text-gray-400 mb-1 block">জেলা নির্বাচন করুন</label>
-                    <select id="custDistrict" onchange="updateDeliveryCharge()" required class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">
+                    <label class="text-[10px] text-gray-400 mb-1 block">জেলা নির্বাচন করুন</label>
+                    <select id="custDistrict" onchange="updateDeliveryCharge()" required class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
                         <option value="" disabled selected>জেলা সিলেক্ট করুন</option>
                         <option value="Dhaka">ঢাকা (Dhaka)</option>
                         <option value="Bagerhat">বাগেরহাট</option>
@@ -390,33 +439,33 @@
                     </select>
                 </div>
                 <div>
-                    <label class="text-xs text-gray-400 mb-1 block">সম্পূর্ণ ঠিকানা</label>
-                    <textarea id="custAddress" required placeholder="বাসা নং, রোড নং, এলাকা..." class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm" rows="2"></textarea>
+                    <label class="text-[10px] text-gray-400 mb-1 block">সম্পূর্ণ ঠিকানা</label>
+                    <textarea id="custAddress" required placeholder="বাসা নং, রোড নং, এলাকা..." class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs" rows="2"></textarea>
                 </div>
-                <div class="bg-neutral-800 p-3.5 rounded-xl text-xs text-gray-300 space-y-1.5">
+                <div class="bg-neutral-800 p-3 rounded-lg text-xs text-gray-300 space-y-1">
                     <div>পণ্য: <span id="orderProductName" class="font-bold text-white"></span></div>
                     <div>পণ্যের মূল্য: <span id="orderProductPrice" class="font-bold text-blue-400"></span></div>
                     <div>ডেলিভারি চার্জ: <span id="orderDeliveryCharge" class="font-bold text-amber-400">৳0</span></div>
-                    <div class="border-t border-neutral-700 pt-1.5 mt-1 flex justify-between font-bold text-white">
+                    <div class="border-t border-neutral-700 pt-1 mt-1 flex justify-between font-bold text-white">
                         <span>মোট বিল:</span>
                         <span id="orderTotalPrice" class="text-blue-400 text-sm">৳0</span>
                     </div>
                 </div>
-                <div class="flex gap-2.5 pt-2">
-                    <button type="button" onclick="closeOrderForm()" class="flex-1 bg-neutral-700 py-3.5 rounded-xl font-bold text-white text-xs sm:text-sm">বাতিল</button>
-                    <button type="submit" class="flex-1 bg-[#2563eb] text-white py-3.5 rounded-xl font-bold text-xs sm:text-sm">অর্ডার কনফার্ম করুন</button>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeOrderForm()" class="flex-1 bg-neutral-700 py-3 rounded-lg font-bold text-white text-xs">বাতিল</button>
+                    <button type="submit" class="flex-1 bg-[#2563eb] text-white py-3 rounded-lg font-bold text-xs">অর্ডার কনফার্ম করুন</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Bottom Navigation -->
-    <div class="fixed bottom-0 w-full bg-neutral-900 flex justify-around py-1.5 border-t border-neutral-800 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.3)] z-50">
-        <button onclick="showPage('home', this)" class="nav-btn nav-active flex flex-col items-center gap-0.5 px-2"><i class="fa fa-home text-base"></i><span class="text-[10px] font-medium">Home</span></button>
-        <button onclick="showPage('categories', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5 px-2"><i class="fa fa-th-large text-base"></i><span class="text-[10px] font-medium">Categories</span></button>
-        <button onclick="showPage('orders', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5 px-2"><i class="fa fa-truck text-base"></i><span class="text-[10px] font-medium">Orders</span></button>
-        <button onclick="showPage('messages', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5 px-2"><i class="fa fa-comment-dots text-base"></i><span class="text-[10px] font-medium">Message</span></button>
-        <button onclick="showPage('account', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5 px-2"><i class="fa fa-user text-base"></i><span class="text-[10px] font-medium">Account</span></button>
+    <div class="fixed bottom-0 w-full bg-neutral-900/95 backdrop-blur-md flex justify-around py-1.5 border-t border-neutral-800 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.4)] z-50">
+        <button onclick="showPage('home', this)" class="nav-btn nav-active flex flex-col items-center gap-0.5"><i class="fa fa-home text-sm"></i><span class="text-[8.5px]">Home</span></button>
+        <button onclick="showPage('categories', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-th-large text-sm"></i><span class="text-[8.5px]">Categories</span></button>
+        <button onclick="showPage('orders', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-truck text-sm"></i><span class="text-[8.5px]">Orders</span></button>
+        <button onclick="showPage('messages', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-comment-dots text-sm"></i><span class="text-[8.5px]">Message</span></button>
+        <button onclick="showPage('account', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-user text-sm"></i><span class="text-[8.5px]">Account</span></button>
     </div>
 
     <!-- Firebase Compat Libraries -->
@@ -438,6 +487,9 @@
         const db = firebase.database();
 
         let productsData = {};
+        let allProductsCache = {};
+        let allProductIdsOrdered = [];
+        let isCategoryFiltered = false;
         let activeProductId = null;
         let isModalSignup = true;
         let isAccountSignup = false;
@@ -458,12 +510,58 @@
         let startDistance = 0;
         let lastTapTime = 0;
 
+        /* TensorFlow AI Model State for Image Search */
+        let imageSearchModel = null;
+
+        /* Navigation Page Handler */
+        function showPage(pageId, btnElement = null, pushHistory = true) {
+            document.querySelectorAll('.page').forEach(p => {
+                p.classList.remove('active');
+                p.style.display = 'none';
+            });
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                targetPage.style.display = targetPage.classList.contains('flex-page') ? 'flex' : 'block';
+            }
+
+            const resolvedBtn = btnElement || Array.from(document.querySelectorAll('.nav-btn')).find(b => {
+                const onclickStr = b.getAttribute('onclick') || '';
+                return onclickStr.includes(`'${pageId}'`);
+            });
+
+            if (resolvedBtn) {
+                document.querySelectorAll('.nav-btn').forEach(b => {
+                    b.classList.remove('nav-active');
+                    b.classList.add('text-gray-500');
+                });
+                resolvedBtn.classList.add('nav-active');
+                resolvedBtn.classList.remove('text-gray-500');
+            }
+
+            activePageId = pageId;
+
+            if (pushHistory) {
+                try {
+                    history.pushState({ page: pageId }, '');
+                } catch (err) {}
+            }
+
+            if (pageId === 'home') {
+                resetHomeProducts();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            if (pageId === 'messages') loadMyMessages();
+            if (pageId === 'orders') loadMyOrders();
+            if (pageId === 'account') loadAccount();
+        }
+
         /* Toast Notification */
         function showToast(message, type = 'success') {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
             const bgClass = type === 'success' ? 'bg-blue-600' : 'bg-red-600';
-            toast.className = `${bgClass} text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-xl flex items-center justify-between animate-slide-up pointer-events-auto border border-white/10`;
+            toast.className = `${bgClass} text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl flex items-center justify-between animate-slide-up pointer-events-auto border border-white/10`;
             toast.innerHTML = `<span>${message}</span><i class="fa fa-check-circle"></i>`;
             container.appendChild(toast);
             setTimeout(() => {
@@ -471,6 +569,153 @@
                 toast.style.transition = 'opacity 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
             }, 2500);
+        }
+
+        /* --- Image Search / Feature Matching Core Logic --- */
+        async function loadAIModel() {
+            if (!imageSearchModel) {
+                imageSearchModel = await mobilenet.load({ version: 2, alpha: 1.0 });
+            }
+            return imageSearchModel;
+        }
+
+        function openImageSearchPicker() {
+            const modal = document.getElementById('imageSearchPickerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeImageSearchPicker() {
+            const modal = document.getElementById('imageSearchPickerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function triggerGallerySearch() {
+            closeImageSearchPicker();
+            document.getElementById('imageSearchInputGallery').click();
+        }
+
+        function triggerCameraSearch() {
+            closeImageSearchPicker();
+            document.getElementById('imageSearchInputCamera').click();
+        }
+
+        function cosineSimilarity(vecA, vecB) {
+            let dotProduct = 0;
+            let normA = 0;
+            let normB = 0;
+            for (let i = 0; i < vecA.length; i++) {
+                dotProduct += vecA[i] * vecB[i];
+                normA += vecA[i] * vecA[i];
+                normB += vecB[i] * vecB[i];
+            }
+            if (normA === 0 || normB === 0) return 0;
+            return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+        }
+
+        function loadImageElement(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = "Anonymous";
+                img.onload = () => resolve(img);
+                img.onerror = (err) => reject(err);
+                img.src = url;
+            });
+        }
+
+        async function handleImageSearchSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const loadingModal = document.getElementById('imageSearchLoadingModal');
+            loadingModal.classList.remove('hidden');
+            loadingModal.classList.add('flex');
+
+            try {
+                const model = await loadAIModel();
+
+                // 1. Convert user image to HTML Image Element
+                const userImgUrl = URL.createObjectURL(file);
+                const userImg = await loadImageElement(userImgUrl);
+
+                // Extract features for target user image
+                const userActivation = model.infer(userImg, true);
+                const userVector = await userActivation.data();
+                userActivation.dispose();
+
+                // 2. Fetch products and calculate similarity score
+                const snapshot = await db.ref('products').once('value');
+                const scoredProducts = [];
+
+                const matchPromises = [];
+                snapshot.forEach((child) => {
+                    const p = child.val();
+                    const id = child.key;
+                    p.id = id;
+
+                    const primaryImgUrl = getPrimaryImage(p);
+                    
+                    const matchPromise = loadImageElement(primaryImgUrl)
+                        .then(async (prodImg) => {
+                            const prodActivation = model.infer(prodImg, true);
+                            const prodVector = await prodActivation.data();
+                            prodActivation.dispose();
+
+                            const score = cosineSimilarity(userVector, prodVector);
+                            scoredProducts.push({ product: p, score: score });
+                        })
+                        .catch(() => {
+                            // If cross-origin or broken image fails, skip or assign 0
+                        });
+
+                    matchPromises.push(matchPromise);
+                });
+
+                await Promise.all(matchPromises);
+
+                // Sort by highest similarity
+                scoredProducts.sort((a, b) => b.score - a.score);
+
+                // Render Results
+                isCategoryFiltered = true;
+                showPage('home', document.querySelectorAll('.nav-btn')[0], false);
+                document.getElementById('product-title-label').innerText = "ছবি দিয়ে খোঁজার ফলাফল (Image Search Results)";
+                
+                const container = document.getElementById('product-container');
+                container.innerHTML = '';
+                productsData = {};
+
+                let foundMatchCount = 0;
+                scoredProducts.forEach(item => {
+                    // Show items with similarity > 0.35 threshold
+                    if (item.score > 0.35) {
+                        const p = item.product;
+                        productsData[p.id] = p;
+                        container.innerHTML += renderProductCard(p.id);
+                        foundMatchCount++;
+                    }
+                });
+
+                if (foundMatchCount === 0) {
+                    container.innerHTML = `
+                        <div class="col-span-3 text-center py-10 text-gray-400">
+                            <i class="fa fa-camera-retro text-3xl text-gray-600 mb-2"></i>
+                            <p class="text-xs">দুঃখিত, এই ছবির সাথে কোন পণ্যের হুবহু মিল পাওয়া যায়নি।</p>
+                        </div>
+                    `;
+                } else {
+                    showToast(`${foundMatchCount}টি মিল থাকা পণ্য পাওয়া গেছে!`);
+                }
+
+            } catch (error) {
+                console.error("Image search failed:", error);
+                showToast('ছবি বিশ্লেষণে ত্রুটি ঘটেছে! আবার চেষ্টা করুন।', 'error');
+            } finally {
+                loadingModal.classList.add('hidden');
+                loadingModal.classList.remove('flex');
+                event.target.value = '';
+            }
         }
 
         /* --- Natural Gallery-style Pinch & Double-Tap Touch Zoom Setup --- */
@@ -636,7 +881,7 @@
         }
 
         function addToCart(id) {
-            const p = productsData[id];
+            const p = productsData[id] || allProductsCache[id];
             if (!p) return;
             const existing = cart.find(item => item.id === id);
             const mainImg = getPrimaryImage(p);
@@ -677,10 +922,10 @@
                 footer.classList.add('hidden');
                 list.innerHTML = `
                 <div class="text-center py-12 text-gray-500">
-                    <div class="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-600 border border-neutral-700">
-                        <i class="fa fa-shopping-cart text-2xl"></i>
+                    <div class="w-14 h-14 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-600 border border-neutral-700">
+                        <i class="fa fa-shopping-cart text-xl"></i>
                     </div>
-                    <p class="text-sm text-gray-400">আপনার কার্ট খালি রয়েছে</p>
+                    <p class="text-xs text-gray-400">আপনার কার্ট খালি রয়েছে</p>
                 </div>`;
                 return;
             }
@@ -692,17 +937,17 @@
                 totalPrice += item.price * item.quantity;
                 list.innerHTML += `
                 <div class="bg-neutral-800/80 p-3 rounded-xl border border-neutral-700/60 flex items-center gap-3">
-                    <img src="${item.image}" onclick="openZoomModal('${item.image}', 0)" class="w-16 h-16 object-cover rounded-lg bg-neutral-900 cursor-pointer hover:opacity-80 flex-shrink-0">
+                    <img src="${item.image}" onclick="openZoomModal('${item.image}', 0)" class="w-14 h-14 object-cover rounded-lg bg-neutral-900 cursor-pointer hover:opacity-80">
                     <div class="flex-1 min-w-0">
-                        <h4 class="text-sm font-bold text-white truncate">${item.title}</h4>
+                        <h4 class="text-xs font-bold text-white truncate">${item.title}</h4>
                         <p class="text-blue-400 text-xs font-extrabold mt-0.5">৳${item.price}</p>
                         <div class="flex items-center gap-2 mt-2">
-                            <button onclick="updateQty(${index}, -1)" class="w-7 h-7 bg-neutral-700 hover:bg-neutral-600 rounded-md text-white flex items-center justify-center text-xs font-bold">-</button>
-                            <span class="text-xs font-bold text-white px-1">${item.quantity}</span>
-                            <button onclick="updateQty(${index}, 1)" class="w-7 h-7 bg-neutral-700 hover:bg-neutral-600 rounded-md text-white flex items-center justify-center text-xs font-bold">+</button>
+                            <button onclick="updateQty(${index}, -1)" class="w-6 h-6 bg-neutral-700 hover:bg-neutral-600 rounded-md text-white flex items-center justify-center text-xs">-</button>
+                            <span class="text-xs font-bold text-white">${item.quantity}</span>
+                            <button onclick="updateQty(${index}, 1)" class="w-6 h-6 bg-neutral-700 hover:bg-neutral-600 rounded-md text-white flex items-center justify-center text-xs">+</button>
                         </div>
                     </div>
-                    <button onclick="removeFromCart(${index})" class="text-red-400 hover:text-red-300 p-2"><i class="fa fa-trash text-sm"></i></button>
+                    <button onclick="removeFromCart(${index})" class="text-red-400 hover:text-red-300 p-2"><i class="fa fa-trash text-xs"></i></button>
                 </div>`;
             });
 
@@ -965,13 +1210,13 @@
             
             if(!p) {
                 acc.innerHTML = `
-                <div class="max-w-md mx-auto bg-neutral-900 p-6 rounded-2xl shadow-sm border border-neutral-800 mt-4 animate-slide-up">
+                <div class="max-w-md mx-auto bg-neutral-900 p-6 rounded-xl shadow-sm border border-neutral-800 mt-5 animate-slide-up">
                     <h3 class="font-bold text-xl mb-4 text-center text-white">${isAccountSignup ? 'রেজিস্ট্রেশন' : 'লগইন করুন'}</h3>
                     <div class="space-y-4">
-                        ${isAccountSignup ? '<input type="text" id="accName" placeholder="আপনার নাম" class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">' : ''}
-                        <input type="tel" id="accPhone" placeholder="মোবাইল নম্বর" class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">
-                        <input type="password" id="accPass" placeholder="পাসওয়ার্ড" class="w-full bg-neutral-800 text-white border-none p-3.5 rounded-xl outline-none focus:ring-1 focus:ring-blue-500 text-sm">
-                        <button onclick="processAccountAuth()" class="w-full bg-[#2563eb] text-white py-3.5 rounded-xl font-bold text-sm">${isAccountSignup ? 'রেজিস্ট্রেশন করুন' : 'লগইন'}</button>
+                        ${isAccountSignup ? '<input type="text" id="accName" placeholder="আপনার নাম" class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">' : ''}
+                        <input type="tel" id="accPhone" placeholder="মোবাইল নম্বর" class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
+                        <input type="password" id="accPass" placeholder="পাসওয়ার্ড" class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
+                        <button onclick="processAccountAuth()" class="w-full bg-[#2563eb] text-white py-3 rounded-lg font-bold text-xs">${isAccountSignup ? 'রেজিস্ট্রেশন করুন' : 'লগইন'}</button>
                     </div>
                     <p class="text-center text-xs text-gray-400 mt-4">${isAccountSignup ? 'ইতিমধ্যে একাউন্ট আছে?' : 'একাউন্ট নেই?'} 
                         <button onclick="toggleAccountAuth()" class="text-blue-400 font-bold ml-1">${isAccountSignup ? 'লগইন করুন' : 'সাইনআপ করুন'}</button>
@@ -979,7 +1224,7 @@
                 </div>`;
             } else {
                 acc.innerHTML = `
-                <div class="max-w-md mx-auto mt-4 animate-slide-up">
+                <div class="max-w-md mx-auto mt-5 animate-slide-up">
                     <div class="bg-neutral-900 p-6 rounded-2xl border border-neutral-800 text-center mb-4">
                         <div class="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-neutral-800">
                             <i class="fa fa-user text-3xl text-white"></i>
@@ -992,12 +1237,12 @@
                         <h4 class="text-white font-bold mb-3 flex items-center gap-2 text-sm">
                             <i class="fa fa-shield-halved text-blue-500"></i> আমাদের বিশ্বস্ততা
                         </h4>
-                        <p class="text-gray-400 text-xs sm:text-sm leading-relaxed">
+                        <p class="text-gray-400 text-xs leading-relaxed">
                             আমরা গ্রাহকদের সর্বোচ্চ নিরাপত্তা এবং সঠিক পণ্য সরবরাহে অঙ্গীকারবদ্ধ। আপনার প্রতিটি অর্ডার আমাদের কাছে অত্যন্ত গুরুত্বপূর্ণ।
                         </p>
                     </div>
 
-                    <button onclick="localStorage.clear(); location.reload();" class="w-full bg-red-900/20 text-red-500 py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 border border-red-900/30 active:scale-95 transition text-xs sm:text-sm">
+                    <button onclick="localStorage.clear(); location.reload();" class="w-full bg-red-900/20 text-red-500 py-3 rounded-xl font-bold flex items-center justify-center gap-2 border border-red-900/30 active:scale-95 transition text-xs">
                         <i class="fa fa-sign-out"></i> Logout
                     </button>
                 </div>`;
@@ -1013,23 +1258,49 @@
             }
         }
 
+        function getCategoryImage(cat) {
+            if (!cat) return '';
+            const rawImg = cat.image || cat.img || cat.photo || cat.imageUrl || cat.thumbnail || '';
+            if (Array.isArray(rawImg)) return (rawImg[0] || '').trim();
+            return typeof rawImg === 'string' ? rawImg.trim() : '';
+        }
+
+        function renderCategoryVisual(cat, sizeClasses = 'w-12 h-12 rounded-2xl', iconClass = 'text-lg') {
+            const catImg = getCategoryImage(cat);
+            if (catImg) {
+                return `
+                    <div class="${sizeClasses} bg-neutral-900 group-hover:border-blue-500/50 shadow-sm flex items-center justify-center border border-neutral-800 transition-all active:scale-95 overflow-hidden flex-shrink-0">
+                        <img src="${catImg}" alt="${cat.name || 'Category'}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.parentElement.innerHTML='<i class=\\'fa ${cat.icon || 'fa-tag'} text-blue-400 ${iconClass}\\'></i>'">
+                    </div>`;
+            }
+            return `
+                <div class="${sizeClasses} bg-neutral-900 group-hover:bg-blue-600/20 group-hover:border-blue-500/50 shadow-sm flex items-center justify-center border border-neutral-800 transition-all active:scale-95 flex-shrink-0">
+                    <i class="fa ${cat.icon || 'fa-tag'} text-blue-400 group-hover:text-blue-300 ${iconClass}"></i>
+                </div>`;
+        }
+
         function searchProducts() {
             const query = document.getElementById('searchInput').value.toLowerCase().trim();
-            if(!query) { loadProducts(); return; }
+            if(!query) { resetHomeProducts(); return; }
+            isCategoryFiltered = true;
             showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             document.getElementById('product-title-label').innerText = "Search Result: " + query;
             db.ref('products').once('value', (snapshot) => {
                 const container = document.getElementById('product-container');
                 container.innerHTML = '';
                 productsData = {};
+                const matched = [];
                 snapshot.forEach((child) => {
                     const p = child.val();
                     const id = child.key;
                     p.id = id;
                     productsData[id] = p;
                     if(p.title && p.title.toLowerCase().includes(query)) {
-                        container.innerHTML += renderProductCard(id);
+                        matched.push(id);
                     }
+                });
+                matched.reverse().forEach(id => {
+                    container.innerHTML += renderProductCard(id);
                 });
             });
         }
@@ -1043,18 +1314,19 @@
                 
                 s.forEach((c) => {
                     const cat = c.val();
+                    const visualHome = renderCategoryVisual(cat, 'w-12 h-12 rounded-2xl', 'text-lg');
+                    const visualGrid = renderCategoryVisual(cat, 'w-14 h-14 rounded-2xl', 'text-xl');
+
                     homeList.innerHTML += `
-                        <div onclick="filterByCategory('${cat.name}')" class="flex-shrink-0 flex flex-col items-center gap-1 cursor-pointer w-20 group">
-                            <div class="w-14 h-14 bg-neutral-900 group-hover:bg-blue-600/20 group-hover:border-blue-500/50 rounded-2xl shadow-sm flex items-center justify-center border border-neutral-800 transition-all active:scale-95">
-                                <i class="fa ${cat.icon || 'fa-tag'} text-blue-400 group-hover:text-blue-300 text-xl"></i>
-                            </div>
-                            <span class="text-[11px] font-medium text-gray-300 group-hover:text-white truncate w-full text-center">${cat.name}</span>
+                        <div onclick="filterByCategory('${cat.name}')" class="flex-shrink-0 flex flex-col items-center gap-1.5 cursor-pointer w-16 group">
+                            ${visualHome}
+                            <span class="text-[10px] font-medium text-gray-300 group-hover:text-white leading-tight break-words w-full text-center">${cat.name}</span>
                         </div>`;
                     
                     gridList.innerHTML += `
-                        <div onclick="filterByCategory('${cat.name}')" class="bg-neutral-900/90 hover:bg-neutral-800 p-3 rounded-xl border border-neutral-800/80 hover:border-blue-500/50 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer text-center">
-                            <i class="fa ${cat.icon || 'fa-tag'} text-xl text-blue-400"></i>
-                            <span class="font-bold text-xs text-gray-200 truncate w-full">${cat.name}</span>
+                        <div onclick="filterByCategory('${cat.name}')" class="bg-neutral-900/90 hover:bg-neutral-800 p-2.5 rounded-2xl border border-neutral-800/80 hover:border-blue-500/50 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer text-center group">
+                            ${visualGrid}
+                            <span class="font-bold text-[10px] sm:text-xs text-gray-200 leading-tight break-words w-full">${cat.name}</span>
                         </div>`;
                 });
 
@@ -1062,35 +1334,64 @@
             });
         }
 
+        function renderHomeProductsFromCache() {
+            isCategoryFiltered = false;
+            document.getElementById('product-title-label').innerText = "Flash Sale";
+            const container = document.getElementById('product-container');
+            container.innerHTML = '';
+            productsData = { ...allProductsCache };
+            allProductIdsOrdered.forEach(id => {
+                container.innerHTML += renderProductCard(id);
+            });
+        }
+
+        function resetHomeProducts() {
+            isCategoryFiltered = false;
+            document.getElementById('product-title-label').innerText = "Flash Sale";
+            if (allProductIdsOrdered.length > 0) {
+                renderHomeProductsFromCache();
+            } else {
+                loadProducts();
+            }
+        }
+
         function loadProducts() {
             document.getElementById('product-title-label').innerText = "Flash Sale";
             db.ref('products').on('value', (s) => {
-                const container = document.getElementById('product-container');
-                container.innerHTML = '';
-                productsData = {};
+                allProductsCache = {};
+                const ids = [];
                 s.forEach((c) => { 
                     const p = c.val();
                     const id = c.key;
                     p.id = id;
-                    productsData[id] = p;
-                    container.innerHTML += renderProductCard(id); 
+                    allProductsCache[id] = p;
+                    ids.push(id);
                 });
+                allProductIdsOrdered = ids.reverse();
+                if (!isCategoryFiltered) {
+                    renderHomeProductsFromCache();
+                }
             });
         }
 
         function filterByCategory(name) {
-            showPage('home', document.querySelectorAll('.nav-btn')[0]);
+            isCategoryFiltered = true;
+            showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             document.getElementById('product-title-label').innerText = "Category: " + name;
             db.ref('products').orderByChild('category').equalTo(name).once('value', (s) => {
                 const container = document.getElementById('product-container');
                 container.innerHTML = '';
                 productsData = {};
+                const ids = [];
                 s.forEach((c) => { 
                     const p = c.val();
                     const id = c.key;
                     p.id = id;
                     productsData[id] = p;
-                    container.innerHTML += renderProductCard(id); 
+                    ids.push(id);
+                });
+                ids.reverse().forEach(id => {
+                    container.innerHTML += renderProductCard(id);
                 });
             });
         }
@@ -1100,35 +1401,33 @@
             if(!p) return '';
             const mainImg = getPrimaryImage(p);
             
-            const oldPriceHTML = p.oldPrice ? `<span class="text-[9px] text-gray-500 line-through block leading-none mt-0.5">৳${p.oldPrice}</span>` : '';
+            const oldPriceHTML = p.oldPrice ? `<span class="text-[8.5px] sm:text-[9.5px] text-gray-500 line-through leading-none">৳${p.oldPrice}</span>` : '';
             return `
-            <div class="group bg-neutral-900/90 rounded-xl shadow-md overflow-hidden border border-neutral-800/80 hover:border-blue-500/50 transition-all duration-300 animate-slide-up flex flex-col relative">
-                <div class="absolute top-1.5 left-1.5 z-10 bg-red-600/90 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
+            <div class="group bg-gradient-to-b from-neutral-900 to-neutral-950 rounded-2xl shadow-lg border border-neutral-800/90 hover:border-blue-500/50 transition-all duration-300 animate-slide-up flex flex-col relative">
+                <div class="absolute top-1.5 left-1.5 z-10 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow">
                     HOT
                 </div>
-                <div onclick="openProduct('${id}')" class="h-28 sm:h-32 bg-neutral-800/60 flex items-center justify-center overflow-hidden relative group-hover:scale-105 transition-transform duration-300 cursor-pointer">
-                    <img src="${mainImg}" alt="${p.title || 'Product'}" class="object-cover h-full w-full">
+                <div onclick="openProduct('${id}')" class="w-full bg-neutral-800/60 flex items-center justify-center overflow-hidden rounded-t-2xl cursor-pointer">
+                    <img src="${mainImg}" alt="${p.title || 'Product'}" class="w-full h-auto max-h-40 object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
-                <div class="p-2 flex-1 flex flex-col justify-between">
-                    <div onclick="openProduct('${id}')" class="cursor-pointer">
-                        <p class="text-[11px] sm:text-xs text-gray-200 font-semibold h-8 overflow-hidden leading-tight mb-1 group-hover:text-blue-400 transition-colors">${p.title || ''}</p>
+                <div onclick="openProduct('${id}')" class="px-2 pt-2 pb-1 cursor-pointer">
+                    <p class="text-[10px] sm:text-xs text-gray-100 font-semibold leading-snug break-words group-hover:text-blue-400 transition-colors">${p.title || ''}</p>
+                </div>
+                <div class="px-2 pb-2 pt-1.5 flex items-end justify-between border-t border-neutral-800/80 gap-1">
+                    <div class="flex flex-col gap-0.5">
+                        <span class="text-blue-400 font-extrabold text-xs leading-none">৳${p.price || 0}</span>
+                        ${oldPriceHTML}
                     </div>
-                    <div class="flex items-center justify-between mt-1 pt-1.5 border-t border-neutral-800/60 gap-1">
-                        <div class="min-w-0">
-                            <p class="text-blue-400 font-extrabold text-xs sm:text-sm leading-none truncate">৳${p.price || 0}</p>
-                            ${oldPriceHTML}
-                        </div>
-                        <button onclick="addToCart('${id}')" title="কার্ট-এ যোগ করুন" class="w-7 h-7 bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white rounded-lg flex items-center justify-center transition-colors active:scale-95 flex-shrink-0">
-                            <i class="fa fa-cart-plus text-[11px]"></i>
-                        </button>
-                    </div>
+                    <button onclick="addToCart('${id}')" title="কার্ট-এ যোগ করুন" class="w-6 h-6 bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white rounded-lg flex items-center justify-center transition-colors active:scale-95 flex-shrink-0 border border-blue-500/20">
+                        <i class="fa fa-cart-plus text-[10px]"></i>
+                    </button>
                 </div>
             </div>`;
         }
 
         /* --- Multi-Image Modal Opener & Thumbnails Switcher --- */
         function openProduct(id) {
-            const p = productsData[id];
+            const p = productsData[id] || allProductsCache[id];
             if (!p) return;
             activeProductId = id;
             currentZoomIndex = 0;
@@ -1154,7 +1453,7 @@
                 imageList.forEach((imgUrl, index) => {
                     const activeStyle = index === 0 ? 'border-blue-500 scale-105 opacity-100' : 'border-neutral-700 opacity-60 hover:opacity-100';
                     thumbContainer.innerHTML += `
-                        <img src="${imgUrl}" onclick="switchModalImage(this, '${imgUrl}', ${index})" class="modal-thumb w-14 h-14 object-cover rounded-xl border-2 ${activeStyle} cursor-pointer transition-all duration-200 flex-shrink-0 bg-neutral-800">
+                        <img src="${imgUrl}" onclick="switchModalImage(this, '${imgUrl}', ${index})" class="modal-thumb w-12 h-12 object-cover rounded-xl border-2 ${activeStyle} cursor-pointer transition-all duration-200 flex-shrink-0 bg-neutral-800">
                     `;
                 });
                 thumbContainer.classList.remove('hidden');
@@ -1297,12 +1596,12 @@
             if(!phone) { 
                 list.innerHTML = `
                 <div class="text-center py-12 px-4 text-gray-500 flex flex-col items-center justify-center h-full">
-                    <div class="w-16 h-16 bg-blue-600/10 border border-blue-500/20 rounded-full flex items-center justify-center mb-3 text-blue-400">
-                        <i class="fa fa-comments text-2xl"></i>
+                    <div class="w-14 h-14 bg-blue-600/10 border border-blue-500/20 rounded-full flex items-center justify-center mb-3 text-blue-400">
+                        <i class="fa fa-comments text-xl"></i>
                     </div>
-                    <h4 class="text-sm font-bold text-gray-300 mb-1">চ্যাট শুরু করতে লগইন করুন</h4>
-                    <p class="text-xs text-gray-500 mb-3 max-w-xs">আমাদের সাপোর্ট টিমের সাথে কথা বলতে একাউন্টে সাইনইন করুন</p>
-                    <button onclick="openAuthModal(false)" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-lg shadow-blue-600/30 active:scale-95 transition">
+                    <h4 class="text-xs font-bold text-gray-300 mb-1">চ্যাট শুরু করতে লগইন করুন</h4>
+                    <p class="text-[10px] text-gray-500 mb-3 max-w-xs">আমাদের সাপোর্ট টিমের সাথে কথা বলতে একাউন্টে সাইনইন করুন</p>
+                    <button onclick="openAuthModal(false)" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-lg shadow-blue-600/30 active:scale-95 transition">
                         লগইন / সাইনআপ
                     </button>
                 </div>`; 
@@ -1314,11 +1613,11 @@
                 if (!s.exists()) {
                     list.innerHTML = `
                     <div class="text-center py-10 px-4 text-gray-500 flex flex-col items-center justify-center h-full">
-                        <div class="w-14 h-14 bg-neutral-800 rounded-full flex items-center justify-center mb-2 text-neutral-600 border border-neutral-700">
-                            <i class="fa fa-paper-plane text-xl"></i>
+                        <div class="w-12 h-12 bg-neutral-800 rounded-full flex items-center justify-center mb-2 text-neutral-600 border border-neutral-700">
+                            <i class="fa fa-paper-plane text-lg"></i>
                         </div>
-                        <h4 class="text-sm font-bold text-gray-300 mb-1">কোনো মেসেজ হিস্ট্রি নেই</h4>
-                        <p class="text-xs text-gray-500 max-w-xs">যেকোনো সহায়তার জন্য নিচে আপনার বার্তা লিখে পাঠান!</p>
+                        <h4 class="text-xs font-bold text-gray-300 mb-1">কোনো মেসেজ হিস্ট্রি নেই</h4>
+                        <p class="text-[10px] text-gray-500 max-w-xs">যেকোনো সহায়তার জন্য নিচে আপনার বার্তা লিখে পাঠান!</p>
                     </div>`;
                     return;
                 }
@@ -1328,12 +1627,12 @@
                     list.innerHTML += `
                     <div class="flex justify-end mb-2.5 animate-slide-up">
                         <div class="max-w-[82%]">
-                            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3.5 py-2.5 rounded-2xl rounded-tr-none shadow-md border border-blue-500/30">
-                                <p class="text-xs sm:text-sm leading-relaxed break-words">${m.message}</p>
+                            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-none shadow-md border border-blue-500/30">
+                                <p class="text-xs leading-relaxed break-words">${m.message}</p>
                             </div>
                             <div class="flex items-center justify-end gap-1 mt-0.5 pr-1">
-                                <span class="text-[9px] text-gray-400 font-medium">${m.time || ''}</span>
-                                <i class="fa fa-check-double text-[9px] text-blue-400"></i>
+                                <span class="text-[8px] text-gray-400 font-medium">${m.time || ''}</span>
+                                <i class="fa fa-check-double text-[8px] text-blue-400"></i>
                             </div>
                         </div>
                     </div>`; 
@@ -1341,17 +1640,17 @@
                     if(m.reply) { 
                         list.innerHTML += `
                         <div class="flex justify-start mb-2.5 gap-2 animate-slide-up">
-                            <div class="w-7 h-7 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 flex-shrink-0 mt-0.5">
-                                <i class="fa fa-headset text-xs"></i>
+                            <div class="w-6 h-6 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 flex-shrink-0 mt-0.5">
+                                <i class="fa fa-headset text-[10px]"></i>
                             </div>
                             <div class="max-w-[82%]">
-                                <div class="bg-neutral-800/90 border border-neutral-700/80 text-gray-100 px-3.5 py-2.5 rounded-2xl rounded-tl-none shadow-md relative">
+                                <div class="bg-neutral-800/90 border border-neutral-700/80 text-gray-100 px-3.5 py-2 rounded-2xl rounded-tl-none shadow-md relative">
                                     <div class="flex items-center gap-1 mb-1">
-                                        <span class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[8px] px-2 py-0.5 rounded-full font-extrabold tracking-wider uppercase shadow-sm">Admin Support</span>
+                                        <span class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[7px] px-1.5 py-0.5 rounded-full font-extrabold tracking-wider uppercase shadow-sm">Admin Support</span>
                                     </div>
-                                    <p class="text-xs sm:text-sm leading-relaxed text-gray-200 break-words">${m.reply}</p>
+                                    <p class="text-xs leading-relaxed text-gray-200 break-words">${m.reply}</p>
                                 </div>
-                                <span class="text-[9px] text-gray-400 font-medium mt-0.5 pl-1 block">${m.replyTime || ''}</span>
+                                <span class="text-[8px] text-gray-400 font-medium mt-0.5 pl-1 block">${m.replyTime || ''}</span>
                             </div>
                         </div>`; 
                     } 
@@ -1365,13 +1664,13 @@
             const p = localStorage.getItem('userPhone');
             const list = document.getElementById('order-list');
             if(!p) { 
-                list.innerHTML = '<div class="text-center py-10 text-gray-500"><p class="mb-3 text-sm">অর্ডার তালিকা দেখতে লগইন করুন</p><button onclick="openAuthModal(false)" class="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-bold text-xs">লগইন / সাইনআপ</button></div>'; 
+                list.innerHTML = '<div class="text-center py-10 text-gray-500"><p class="mb-3 text-xs">অর্ডার তালিকা দেখতে লগইন করুন</p><button onclick="openAuthModal(false)" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-xs">লগইন / সাইনআপ</button></div>'; 
                 return; 
             }
             db.ref('orders').orderByChild('accountPhone').equalTo(p).on('value', (s) => {
                 list.innerHTML = '';
                 if(!s.exists()){
-                    list.innerHTML = '<p class="text-center py-10 text-gray-500 text-sm">আপনার কোনো অর্ডার ইতিহাস পাওয়া যায়নি</p>';
+                    list.innerHTML = '<p class="text-center py-10 text-gray-500 text-xs">আপনার কোনো অর্ডার ইতিহাস পাওয়া যায়নি</p>';
                     return;
                 }
                 s.forEach(c => { 
@@ -1387,99 +1686,94 @@
                     if (o.status === 'Pending') {
                         cancelButtonHTML = `
                         <div class="mt-2.5 pt-2 border-t border-neutral-800 flex justify-end">
-                            <button onclick="cancelOrder('${orderId}')" class="text-red-400 hover:text-red-300 bg-red-950/40 hover:bg-red-900/60 border border-red-800/50 text-xs font-bold px-3 py-1.5 rounded-lg active:scale-95 transition flex items-center gap-1">
-                                <i class="fa fa-ban"></i> অর্ডার ক্যানসেল করুন
+                            <button onclick="cancelOrder('${orderId}')" class="text-red-400 hover:text-red-300 bg-red-950/40 hover:bg-red-900/60 border border-red-800/50 text-[10px] font-bold px-3 py-1 rounded-lg active:scale-95 transition flex items-center gap-1">
+                                <i class="fa fa-times-circle"></i> অর্ডার ক্যানসেল করুন
                             </button>
                         </div>`;
                     }
 
                     list.innerHTML += `
-                    <div class="bg-neutral-900 p-4 rounded-xl border border-neutral-800 mb-3 shadow-sm">
-                        <div class="flex justify-between font-bold text-sm text-white mb-1 gap-2">
-                            <span>${o.product}</span>
-                            <span class="${statusBg} px-2.5 py-0.5 rounded text-[11px] border font-bold flex-shrink-0">${o.status}</span>
+                    <div class="bg-neutral-900 p-3.5 rounded-2xl border border-neutral-800 shadow-sm animate-slide-up">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h4 class="font-bold text-xs text-white">${o.product}</h4>
+                                <p class="text-[9px] text-gray-500 mt-0.5">${o.time || ''}</p>
+                            </div>
+                            <span class="text-[9px] font-bold px-2 py-0.5 rounded-full border ${statusBg}">${o.status}</span>
                         </div>
-                        <p class="text-xs text-gray-400 mb-1">মোট বিল: <span class="text-white font-semibold">${o.price}</span> ${o.district ? `(জেলা: ${o.district})` : ''}</p>
-                        <p class="text-[11px] text-gray-500"><i class="fa fa-clock mr-1"></i>${o.time}</p>
+                        <div class="text-[10px] text-gray-400 space-y-0.5 bg-neutral-800/50 p-2 rounded-xl border border-neutral-800">
+                            <p>জেলা: <span class="text-gray-200 font-semibold">${o.district || 'N/A'}</span></p>
+                            <p>ঠিকানা: <span class="text-gray-200">${o.address || 'N/A'}</span></p>
+                            <p class="text-blue-400 font-extrabold text-xs mt-1 pt-1 border-t border-neutral-700/50">মোট বিল: ${o.price}</p>
+                        </div>
                         ${cancelButtonHTML}
                     </div>`; 
                 });
             });
         }
 
-        /* --- Navigation & Routing --- */
-        function showPage(id, btn, pushHistory = true) {
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            const targetPage = document.getElementById(id);
-            if(targetPage) targetPage.classList.add('active');
-
-            const navMap = { home: 0, categories: 1, orders: 2, messages: 3, account: 4 };
-            document.querySelectorAll('.nav-btn').forEach(n => n.classList.remove('nav-active'));
-            if(navMap[id] !== undefined) {
-                const navBtns = document.querySelectorAll('.nav-btn');
-                if(navBtns[navMap[id]]) navBtns[navMap[id]].classList.add('nav-active');
-            }
-
-            if (pushHistory) {
-                history.pushState({ page: id }, '', `#${id}`);
-            }
-
-            if(id === 'home') {
-                const searchInput = document.getElementById('searchInput');
-                if(searchInput) searchInput.value = '';
-                loadProducts();
-            }
-            if(id === 'categories') loadCategories();
-            if(id === 'orders') loadMyOrders();
-            if(id === 'account') loadAccount();
-            if(id === 'messages') loadMyMessages();
-
-            activePageId = id;
-        }
-
+        /* --- Browser History & Back Button Management --- */
         window.addEventListener('popstate', (e) => {
             const zoomModal = document.getElementById('zoomModal');
-            const productModal = document.getElementById('productModal');
-            const cartModal = document.getElementById('cartModal');
-            const authModal = document.getElementById('authModal');
-            const orderFormModal = document.getElementById('orderFormModal');
-
             if (zoomModal && !zoomModal.classList.contains('hidden')) {
                 closeZoomModal();
                 return;
             }
-            if (orderFormModal && !orderFormModal.classList.contains('hidden')) {
-                closeOrderForm();
-                return;
-            }
-            if (productModal && !productModal.classList.contains('hidden')) {
-                closeProduct();
-                return;
-            }
+
+            const cartModal = document.getElementById('cartModal');
             if (cartModal && !cartModal.classList.contains('hidden')) {
                 closeCartModal();
                 return;
             }
+
+            const productModal = document.getElementById('productModal');
+            if (productModal && !productModal.classList.contains('hidden')) {
+                closeProduct();
+                return;
+            }
+
+            const orderFormModal = document.getElementById('orderFormModal');
+            if (orderFormModal && !orderFormModal.classList.contains('hidden')) {
+                closeOrderForm();
+                return;
+            }
+
+            const authModal = document.getElementById('authModal');
             if (authModal && !authModal.classList.contains('hidden')) {
                 closeAuth();
                 return;
             }
 
+            const pickerModal = document.getElementById('imageSearchPickerModal');
+            if (pickerModal && !pickerModal.classList.contains('hidden')) {
+                closeImageSearchPicker();
+                return;
+            }
+
             if (e.state && e.state.page) {
-                showPage(e.state.page, null, false);
+                const targetBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => {
+                    const onclickStr = b.getAttribute('onclick') || '';
+                    return onclickStr.includes(`'${e.state.page}'`);
+                });
+                showPage(e.state.page, targetBtn || null, false);
             } else {
-                showPage('home', null, false);
+                showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             }
         });
 
-        window.onload = () => { 
-            history.replaceState({ page: 'home' }, '', '#home');
+        /* --- App Initialization --- */
+        window.addEventListener('DOMContentLoaded', () => {
             syncSiteSettings();
+            loadCategories();
+            loadProducts();
             updateCartBadge();
-            loadCategories(); 
-            loadProducts(); 
-            loadAccount(); 
-        };
+            showPage('home', document.querySelectorAll('.nav-btn')[0], false);
+            
+            // Set initial history state
+            try {
+                history.replaceState({ page: 'home' }, '');
+            } catch (err) {}
+        });
     </script>
 </body>
 </html>
