@@ -410,7 +410,7 @@
 
         <!-- Touch Zoom Image View Container -->
         <div id="zoomTouchArea" class="relative flex-1 flex items-center justify-center overflow-hidden my-auto py-2 zoom-container">
-            <img id="modalZoomImg" src="" class="max-h-[80vh] max-w-full object-contain zoom-img select-none" alt="Zoomed View">
+            <img id="modalZoomImg" src="" decoding="async" class="max-h-[80vh] max-w-full object-contain zoom-img select-none" alt="Zoomed View">
             
             <!-- Navigation Buttons -->
             <button id="prevImgBtn" onclick="changeZoomImg(-1)" class="absolute left-2 bg-neutral-900/80 hover:bg-blue-600 text-white w-9 h-9 rounded-full border border-neutral-700 flex items-center justify-center text-xs active:scale-90 transition shadow-lg z-20">
@@ -1234,7 +1234,7 @@
                 totalPrice += item.price * item.quantity;
                 list.innerHTML += `
                 <div class="bg-neutral-800/80 p-3 rounded-xl border border-neutral-700/60 flex items-center gap-3">
-                    <img src="${item.image}" onclick="openZoomModal('${item.image}', 0)" class="w-14 h-14 object-cover rounded-lg bg-neutral-900 cursor-pointer hover:opacity-80">
+                    <img src="${item.image}" loading="lazy" decoding="async" onclick="openZoomModal('${item.image}', 0)" class="w-14 h-14 object-cover rounded-lg bg-neutral-900 cursor-pointer hover:opacity-80">
                     <div class="flex-1 min-w-0">
                         <h4 class="text-xs font-bold text-white truncate">${item.title}</h4>
                         <p class="text-blue-400 text-xs font-extrabold mt-0.5">৳${item.price}</p>
@@ -1630,7 +1630,7 @@
             if (catImg) {
                 return `
                     <div class="${sizeClasses} bg-neutral-900 group-hover:border-blue-500/50 shadow-sm flex items-center justify-center border border-neutral-800 transition-all active:scale-95 overflow-hidden flex-shrink-0">
-                        <img src="${catImg}" alt="${cat.name || 'Category'}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.parentElement.innerHTML='<i class=\\'fa ${cat.icon || 'fa-tag'} text-blue-400 ${iconClass}\\'></i>'">
+                        <img src="${catImg}" alt="${cat.name || 'Category'}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.parentElement.innerHTML='<i class=\\'fa ${cat.icon || 'fa-tag'} text-blue-400 ${iconClass}\\'></i>'">
                     </div>`;
             }
             return `
@@ -1783,7 +1783,7 @@
                 ${badgeHTML}
                 ${wishBtnHTML}
                 <div onclick="openProduct('${id}')" class="w-full bg-neutral-900 flex items-center justify-center overflow-hidden rounded-t-2xl cursor-pointer">
-                    <img src="${mainImg}" alt="${p.title || 'Product'}" class="w-full h-auto max-h-40 object-contain group-hover:scale-105 transition-transform duration-300">
+                    <img src="${mainImg}" alt="${p.title || 'Product'}" loading="lazy" decoding="async" class="w-full h-auto max-h-40 object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
                 <div onclick="openProduct('${id}')" class="px-2 pt-2 pb-1 cursor-pointer">
                     <p class="text-[11px] text-gray-100 font-semibold leading-snug break-words line-clamp-2 group-hover:text-blue-400 transition-colors">${p.title || ''}</p>
@@ -1835,7 +1835,7 @@
 
             // Primary display image setup
             document.getElementById('modalImageContainer').innerHTML = `
-                <img id="mainProductImg" src="${imageList[0]}" class="object-contain h-full w-full transition-all duration-300 rounded-lg">
+                <img id="mainProductImg" src="${imageList[0]}" decoding="async" class="object-contain h-full w-full transition-all duration-300 rounded-lg">
                 <span class="absolute bottom-2 right-2 bg-black/70 text-gray-200 text-[9px] px-2 py-0.5 rounded-full border border-white/10 pointer-events-none">
                     <i class="fa fa-search-plus mr-0.5 text-blue-400"></i> জুম করুন
                 </span>
@@ -1849,7 +1849,7 @@
                 imageList.forEach((imgUrl, index) => {
                     const activeStyle = index === 0 ? 'border-blue-500 scale-105 opacity-100' : 'border-neutral-700 opacity-60 hover:opacity-100';
                     thumbContainer.innerHTML += `
-                        <img src="${imgUrl}" onclick="switchModalImage(this, '${imgUrl}', ${index})" class="modal-thumb w-12 h-12 object-cover rounded-xl border-2 ${activeStyle} cursor-pointer transition-all duration-200 flex-shrink-0 bg-neutral-800">
+                        <img src="${imgUrl}" loading="lazy" decoding="async" onclick="switchModalImage(this, '${imgUrl}', ${index})" class="modal-thumb w-12 h-12 object-cover rounded-xl border-2 ${activeStyle} cursor-pointer transition-all duration-200 flex-shrink-0 bg-neutral-800">
                     `;
                 });
                 thumbContainer.classList.remove('hidden');
