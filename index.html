@@ -26,8 +26,8 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         
-        .animate-slide-up { animation: slideUp 0.3s ease-out; }
-        @keyframes slideUp { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animate-slide-up { animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         
         @keyframes scrollNotice { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
         .animate-notice { display: inline-block; animation: scrollNotice 18s linear infinite; }
@@ -53,6 +53,10 @@
             transition: transform 0.1s ease-out;
             transform-origin: center center;
             will-change: transform;
+        }
+
+        .glass-card {
+            background: linear-gradient(160deg, rgba(24, 24, 27, 0.96) 0%, rgba(12, 12, 14, 0.98) 100%);
         }
     </style>
 </head>
@@ -101,11 +105,14 @@
     </div>
 
     <!-- Compact Search & Cart Header -->
-    <div class="bg-neutral-900/90 backdrop-blur-md px-2.5 py-1.5 sticky top-0 z-50 border-b border-neutral-800">
+    <div class="bg-neutral-900/95 backdrop-blur-md px-2.5 py-1.5 sticky top-0 z-50 border-b border-neutral-800/90 shadow-md">
         <div class="flex items-center gap-1.5">
-            <div class="flex items-center gap-1.5 bg-neutral-800/80 px-2 py-1 rounded-lg flex-1 border border-neutral-700/50">
+            <div class="flex items-center gap-1.5 bg-neutral-800/90 px-2 py-1 rounded-lg flex-1 border border-neutral-700/60 focus-within:border-blue-500/60 transition">
                 <i class="fa fa-search text-gray-400 pl-1 text-xs"></i>
-                <input type="text" id="searchInput" placeholder="পণ্য বা আইটেম খুঁজুন..." class="bg-transparent outline-none w-full text-[11px] text-white placeholder-gray-500 py-0.5">
+                <input type="text" id="searchInput" oninput="toggleClearSearchBtn()" onkeydown="if(event.key==='Enter'){searchProducts();}" placeholder="পণ্য বা আইটেম খুঁজুন..." class="bg-transparent outline-none w-full text-[11px] text-white placeholder-gray-500 py-0.5">
+                <button type="button" id="clearSearchBtn" onclick="clearSearchInput()" title="মুছুন" class="text-gray-400 hover:text-white px-1 py-0.5 rounded-md active:scale-95 transition hidden items-center justify-center flex-shrink-0">
+                    <i class="fa fa-times-circle text-xs"></i>
+                </button>
                 <button type="button" onclick="openImageSearchPicker()" title="ছবি দিয়ে খুঁজুন" class="text-blue-400 hover:text-blue-300 px-1.5 py-0.5 rounded-md active:scale-95 transition flex items-center justify-center flex-shrink-0">
                     <i class="fa fa-camera text-xs"></i>
                 </button>
@@ -122,7 +129,7 @@
     <div id="home" class="page active">
         <!-- Compact Dynamic Hero Notice Banner -->
         <div class="px-2.5 pt-1.5 pb-0.5">
-            <div class="relative rounded-lg bg-gradient-to-r from-blue-950/70 via-neutral-900 to-indigo-950/70 px-2.5 py-1 border border-blue-500/30 overflow-hidden shadow-sm flex items-center gap-1.5">
+            <div class="relative rounded-xl bg-gradient-to-r from-blue-950/80 via-neutral-900 to-indigo-950/80 px-2.5 py-1.5 border border-blue-500/30 overflow-hidden shadow-sm flex items-center gap-1.5">
                 
                 <!-- Fixed Badges -->
                 <div class="flex items-center gap-1 flex-shrink-0 z-10 border-r border-neutral-700/60 pr-1.5">
@@ -141,6 +148,19 @@
                     </h2>
                 </div>
             </div>
+        </div>
+
+        <!-- Quick Filter & Wishlist Strip -->
+        <div class="px-2.5 pt-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button id="pill-all" onclick="filterQuickCollection('all')" class="quick-pill bg-blue-600 text-white text-[9.5px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1 shadow-sm shadow-blue-600/25 active:scale-95 transition">
+                <i class="fa fa-fire text-[8.5px]"></i> সব অফার
+            </button>
+            <button id="pill-discount" onclick="filterQuickCollection('discount')" class="quick-pill bg-neutral-900 text-gray-300 hover:text-white border border-neutral-800 text-[9.5px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1 active:scale-95 transition">
+                <i class="fa fa-percent text-[8px] text-emerald-400"></i> ডিসকাউন্ট পণ্য
+            </button>
+            <button id="pill-wishlist" onclick="filterQuickCollection('wishlist')" class="quick-pill bg-neutral-900 text-gray-300 hover:text-white border border-neutral-800 text-[9.5px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1 active:scale-95 transition">
+                <i class="fa fa-heart text-[8px] text-rose-400"></i> সেভ করা পণ্য <span id="wishlistCountBadge" class="bg-neutral-800 text-rose-300 px-1 rounded-full text-[8px]">0</span>
+            </button>
         </div>
 
         <!-- Interactive Categories Slider (Larger Category Cards & Images) -->
@@ -164,15 +184,22 @@
 
         <!-- Product Grid Header -->
         <div class="px-2.5 pb-6">
-            <div class="flex justify-between items-center mb-2">
-                <div class="flex items-center gap-1.5">
-                    <span class="relative flex h-2 w-2">
+            <div class="flex justify-between items-center mb-2 gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="relative flex h-2 w-2 flex-shrink-0">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                     </span>
-                    <h3 id="product-title-label" class="font-bold text-gray-100 text-xs">Flash Sale</h3>
+                    <h3 id="product-title-label" class="font-bold text-gray-100 text-xs truncate">Flash Sale</h3>
                 </div>
-                <button onclick="resetHomeProducts()" class="text-[10px] text-blue-400 font-bold hover:underline">সবগুলো দেখুন</button>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <select id="sortProductsSelect" onchange="applySortOnCurrentView()" title="দাম অনুযায়ী সাজান" class="bg-neutral-900 text-gray-300 text-[9.5px] font-semibold px-2 py-1 rounded-lg border border-neutral-800 outline-none focus:border-blue-500">
+                        <option value="default">নতুন আগে</option>
+                        <option value="low-high">কম দাম আগে</option>
+                        <option value="high-low">বেশি দাম আগে</option>
+                    </select>
+                    <button onclick="resetHomeProducts()" class="text-[10px] text-blue-400 font-bold hover:underline">সবগুলো দেখুন</button>
+                </div>
             </div>
             <div id="product-container" class="grid grid-cols-3 gap-2 sm:gap-2.5 items-start"></div>
         </div>
@@ -302,22 +329,36 @@
     <!-- Product Details Modal -->
     <div id="productModal" class="fixed inset-0 bg-black/80 z-[100] hidden items-end justify-center">
         <div class="bg-neutral-900 w-full max-w-md rounded-t-3xl p-6 animate-slide-up border-t border-neutral-800 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center mb-4">
-                <h3 id="modalTitle" class="font-bold text-lg text-white"></h3>
-                <button onclick="closeProduct()" class="text-gray-400 text-3xl">&times;</button>
+            <div class="flex justify-between items-center mb-4 gap-2">
+                <h3 id="modalTitle" class="font-bold text-base sm:text-lg text-white leading-snug"></h3>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button type="button" id="modalWishlistBtn" onclick="toggleWishlist(activeProductId)" title="সেভ করুন" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-rose-400 flex items-center justify-center text-xs border border-neutral-700 active:scale-90 transition">
+                        <i class="fa fa-heart"></i>
+                    </button>
+                    <button type="button" onclick="shareActiveProduct()" title="শেয়ার করুন" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-blue-400 flex items-center justify-center text-xs border border-neutral-700 active:scale-90 transition">
+                        <i class="fa fa-share-alt"></i>
+                    </button>
+                    <button onclick="closeProduct()" class="text-gray-400 text-3xl leading-none px-1">&times;</button>
+                </div>
             </div>
             
             <!-- Main Display Image (Click to Zoom Lightbox) -->
             <div id="modalImageContainer" onclick="triggerZoomFromModal()" class="h-64 bg-neutral-800 rounded-2xl mb-3 overflow-hidden flex items-center justify-center p-2 border border-neutral-700/50 relative cursor-pointer group">
                 <!-- Image injected via JS -->
+                <span class="absolute bottom-2 right-2 bg-black/70 text-gray-200 text-[9px] px-2 py-0.5 rounded-full border border-white/10 pointer-events-none">
+                    <i class="fa fa-search-plus mr-0.5 text-blue-400"></i> জুম করুন
+                </span>
             </div>
             
             <!-- Gallery Thumbnails -->
             <div id="modalThumbnailContainer" class="flex gap-2 overflow-x-auto no-scrollbar mb-4 py-1"></div>
 
-            <div class="mb-4">
-                <span id="modalPrice" class="text-2xl font-bold text-blue-400"></span>
-                <span id="modalOldPrice" class="ml-2 text-gray-500 line-through text-sm"></span>
+            <div class="mb-4 flex items-center justify-between flex-wrap gap-2">
+                <div>
+                    <span id="modalPrice" class="text-2xl font-bold text-blue-400"></span>
+                    <span id="modalOldPrice" class="ml-2 text-gray-500 line-through text-sm"></span>
+                </div>
+                <span id="modalDiscountBadge" class="hidden bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
             </div>
             <p id="modalDesc" class="text-gray-400 text-sm mb-6 leading-relaxed whitespace-pre-line"></p>
             <div class="flex gap-2">
@@ -442,8 +483,20 @@
                     <label class="text-[10px] text-gray-400 mb-1 block">সম্পূর্ণ ঠিকানা</label>
                     <textarea id="custAddress" required placeholder="বাসা নং, রোড নং, এলাকা..." class="w-full bg-neutral-800 text-white border-none p-3 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs" rows="2"></textarea>
                 </div>
+                <div>
+                    <label class="text-[10px] text-gray-400 mb-1 block">অতিরিক্ত নোট (ঐচ্ছিক)</label>
+                    <input type="text" id="custNote" placeholder="রং, সাইজ বা ডেলিভারি নির্দেশনা..." class="w-full bg-neutral-800 text-white border-none p-2.5 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-xs">
+                </div>
                 <div class="bg-neutral-800 p-3 rounded-lg text-xs text-gray-300 space-y-1">
                     <div>পণ্য: <span id="orderProductName" class="font-bold text-white"></span></div>
+                    <div id="singleOrderQtyRow" class="flex items-center justify-between pt-1">
+                        <span>পরিমাণ:</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="changeSingleOrderQty(-1)" class="w-6 h-6 bg-neutral-700 hover:bg-neutral-600 rounded text-white font-bold">-</button>
+                            <span id="singleOrderQtyVal" class="font-extrabold text-white">1</span>
+                            <button type="button" onclick="changeSingleOrderQty(1)" class="w-6 h-6 bg-neutral-700 hover:bg-neutral-600 rounded text-white font-bold">+</button>
+                        </div>
+                    </div>
                     <div>পণ্যের মূল্য: <span id="orderProductPrice" class="font-bold text-blue-400"></span></div>
                     <div>ডেলিভারি চার্জ: <span id="orderDeliveryCharge" class="font-bold text-amber-400">৳0</span></div>
                     <div class="border-t border-neutral-700 pt-1 mt-1 flex justify-between font-bold text-white">
@@ -487,6 +540,7 @@
         const db = firebase.database();
 
         let productsData = {};
+        let currentDisplayedIds = [];
         let allProductsCache = {};
         let allProductIdsOrdered = [];
         let isCategoryFiltered = false;
@@ -495,7 +549,11 @@
         let isAccountSignup = false;
         let activePageId = 'home';
         let cart = JSON.parse(localStorage.getItem('cartItems')) || [];
+        let wishlist = JSON.parse(localStorage.getItem('wishlistItems')) || [];
         let currentBasePrice = 0;
+        let singleOrderUnitPrice = 0;
+        let singleOrderQty = 1;
+        let isCartCheckoutMode = false;
 
         /* Image Gallery & Zoom State Variables */
         let currentZoomImages = [];
@@ -569,6 +627,149 @@
                 toast.style.transition = 'opacity 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
             }, 2500);
+        }
+
+        /* --- Wishlist Helpers --- */
+        function updateWishlistBadge() {
+            const badge = document.getElementById('wishlistCountBadge');
+            if (badge) badge.innerText = wishlist.length;
+            localStorage.setItem('wishlistItems', JSON.stringify(wishlist));
+        }
+
+        function syncModalWishlistButton(id) {
+            const btn = document.getElementById('modalWishlistBtn');
+            if (!btn) return;
+            const saved = wishlist.includes(id);
+            if (saved) {
+                btn.classList.add('bg-rose-600/20', 'border-rose-500/40', 'text-rose-400');
+            } else {
+                btn.classList.remove('bg-rose-600/20', 'border-rose-500/40');
+            }
+        }
+
+        function toggleWishlist(id) {
+            if (!id) return;
+            const idx = wishlist.indexOf(id);
+            if (idx > -1) {
+                wishlist.splice(idx, 1);
+                showToast('পণ্যটি সেভ তালিকা থেকে সরানো হয়েছে');
+            } else {
+                wishlist.push(id);
+                showToast('পণ্যটি সেভ করা হয়েছে!');
+            }
+            updateWishlistBadge();
+            syncModalWishlistButton(id);
+            if (activePageId === 'home') {
+                renderProductGridList(currentDisplayedIds);
+            }
+        }
+
+        function setActiveQuickPill(pillId) {
+            document.querySelectorAll('.quick-pill').forEach(p => {
+                p.classList.remove('bg-blue-600', 'text-white', 'shadow-sm', 'shadow-blue-600/25', 'font-bold');
+                p.classList.add('bg-neutral-900', 'text-gray-300', 'border', 'border-neutral-800', 'font-semibold');
+            });
+            const activePill = document.getElementById(pillId);
+            if (activePill) {
+                activePill.classList.remove('bg-neutral-900', 'text-gray-300', 'border', 'border-neutral-800', 'font-semibold');
+                activePill.classList.add('bg-blue-600', 'text-white', 'shadow-sm', 'shadow-blue-600/25', 'font-bold');
+            }
+        }
+
+        function filterQuickCollection(type) {
+            if (type === 'all') {
+                setActiveQuickPill('pill-all');
+                resetHomeProducts();
+                return;
+            }
+            if (type === 'discount') {
+                setActiveQuickPill('pill-discount');
+                isCategoryFiltered = true;
+                document.getElementById('product-title-label').innerText = "বিশেষ ডিসকাউন্ট অফার";
+                productsData = { ...allProductsCache };
+                const discIds = allProductIdsOrdered.filter(id => getDiscountPercent(allProductsCache[id]?.price, allProductsCache[id]?.oldPrice) > 0);
+                renderProductGridList(discIds);
+                return;
+            }
+            if (type === 'wishlist') {
+                setActiveQuickPill('pill-wishlist');
+                isCategoryFiltered = true;
+                document.getElementById('product-title-label').innerText = "আপনার সেভ করা পণ্য";
+                productsData = { ...allProductsCache };
+                const savedIds = allProductIdsOrdered.filter(id => wishlist.includes(id));
+                renderProductGridList(savedIds);
+                if (savedIds.length === 0) {
+                    document.getElementById('product-container').innerHTML = `
+                        <div class="col-span-3 text-center py-8 text-gray-500 text-xs">
+                            কোনো পণ্য সেভ করা নেই। পণ্য কার্ডের হার্ট আইকনে ক্লিক করে সেভ করুন।
+                        </div>`;
+                }
+            }
+        }
+
+        /* --- Search Helpers --- */
+        function toggleClearSearchBtn() {
+            const val = document.getElementById('searchInput').value;
+            const btn = document.getElementById('clearSearchBtn');
+            if (!btn) return;
+            if (val && val.trim().length > 0) {
+                btn.classList.remove('hidden');
+                btn.classList.add('flex');
+            } else {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+        }
+
+        function clearSearchInput() {
+            const input = document.getElementById('searchInput');
+            input.value = '';
+            toggleClearSearchBtn();
+            resetHomeProducts();
+        }
+
+        /* --- Product Share Feature --- */
+        function shareActiveProduct() {
+            const p = productsData[activeProductId] || allProductsCache[activeProductId];
+            if (!p) return;
+            const shareText = `${p.title || 'পণ্য'} — মূল্য: ৳${p.price || 0} | অফার শপ`;
+            if (navigator.share) {
+                navigator.share({
+                    title: p.title || 'অফার শপ',
+                    text: shareText,
+                    url: window.location.href
+                }).catch(() => {});
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(shareText).then(() => {
+                    showToast('পণ্যের তথ্য কপি করা হয়েছে!');
+                });
+            }
+        }
+
+        /* --- Sorting Feature --- */
+        function getSortedIds(idsArray, dataMap) {
+            const sortVal = document.getElementById('sortProductsSelect')?.value || 'default';
+            const copyIds = [...idsArray];
+            if (sortVal === 'low-high') {
+                copyIds.sort((a, b) => (Number(dataMap[a]?.price) || 0) - (Number(dataMap[b]?.price) || 0));
+            } else if (sortVal === 'high-low') {
+                copyIds.sort((a, b) => (Number(dataMap[b]?.price) || 0) - (Number(dataMap[a]?.price) || 0));
+            }
+            return copyIds;
+        }
+
+        function renderProductGridList(idsArray) {
+            currentDisplayedIds = [...idsArray];
+            const container = document.getElementById('product-container');
+            container.innerHTML = '';
+            const sortedIds = getSortedIds(idsArray, productsData);
+            sortedIds.forEach(id => {
+                container.innerHTML += renderProductCard(id);
+            });
+        }
+
+        function applySortOnCurrentView() {
+            renderProductGridList(currentDisplayedIds);
         }
 
         /* --- Image Search / Feature Matching Core Logic --- */
@@ -687,15 +888,17 @@
                 productsData = {};
 
                 let foundMatchCount = 0;
+                const matchedIds = [];
                 scoredProducts.forEach(item => {
                     // Show items with similarity > 0.35 threshold
                     if (item.score > 0.35) {
                         const p = item.product;
                         productsData[p.id] = p;
-                        container.innerHTML += renderProductCard(p.id);
+                        matchedIds.push(p.id);
                         foundMatchCount++;
                     }
                 });
+                renderProductGridList(matchedIds);
 
                 if (foundMatchCount === 0) {
                     container.innerHTML = `
@@ -978,10 +1181,14 @@
                 return;
             }
             closeCartModal();
+            isCartCheckoutMode = true;
+            document.getElementById('singleOrderQtyRow')?.classList.add('hidden');
             history.pushState({ modal: 'orderForm' }, '');
             document.getElementById('custName').value = localStorage.getItem('userName') || '';
             document.getElementById('custPhone').value = userPhone;
-            document.getElementById('custDistrict').value = "";
+            document.getElementById('custDistrict').value = localStorage.getItem('userDistrict') || "";
+            document.getElementById('custAddress').value = localStorage.getItem('userAddress') || "";
+            if (document.getElementById('custNote')) document.getElementById('custNote').value = "";
             
             const summaryText = cart.map(i => `${i.title} (${i.quantity}x)`).join(', ');
             const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
@@ -991,9 +1198,24 @@
             document.getElementById('orderProductPrice').innerText = '৳' + totalPrice;
             document.getElementById('orderDeliveryCharge').innerText = '৳0';
             document.getElementById('orderTotalPrice').innerText = '৳' + totalPrice;
+            if (document.getElementById('custDistrict').value) updateDeliveryCharge();
 
             document.getElementById('orderFormModal').classList.remove('hidden');
             document.getElementById('orderFormModal').classList.add('flex');
+        }
+
+        function changeSingleOrderQty(delta) {
+            if (isCartCheckoutMode) return;
+            singleOrderQty = Math.max(1, singleOrderQty + delta);
+            const qtyEl = document.getElementById('singleOrderQtyVal');
+            if (qtyEl) qtyEl.innerText = singleOrderQty;
+            currentBasePrice = singleOrderUnitPrice * singleOrderQty;
+            document.getElementById('orderProductPrice').innerText = '৳' + currentBasePrice;
+            if (document.getElementById('custDistrict').value) {
+                updateDeliveryCharge();
+            } else {
+                document.getElementById('orderTotalPrice').innerText = '৳' + currentBasePrice;
+            }
         }
 
         function updateDeliveryCharge() {
@@ -1158,6 +1380,8 @@
                     if (u && u.pass === pass) {
                         localStorage.setItem('userPhone', phone);
                         localStorage.setItem('userName', u.name);
+                        if (u.district) localStorage.setItem('userDistrict', u.district);
+                        if (u.address) localStorage.setItem('userAddress', u.address);
                         showToast('লগইন সফল হয়েছে!');
                         closeAuth();
                         loadAccount();
@@ -1194,6 +1418,8 @@
                     if(u && u.pass===pass){ 
                         localStorage.setItem('userPhone',p); 
                         localStorage.setItem('userName',u.name); 
+                        if (u.district) localStorage.setItem('userDistrict', u.district);
+                        if (u.address) localStorage.setItem('userAddress', u.address);
                         showToast('লগইন সফল হয়েছে!');
                         loadAccount(); 
                     } else { 
@@ -1203,9 +1429,29 @@
             }
         }
 
+        function saveProfileDetails() {
+            const p = localStorage.getItem('userPhone');
+            const name = document.getElementById('editAccName')?.value.trim();
+            const district = document.getElementById('editAccDistrict')?.value || '';
+            const address = document.getElementById('editAccAddress')?.value.trim() || '';
+            if (!p || !name) {
+                showToast('আপনার নাম লিখুন', 'error');
+                return;
+            }
+            localStorage.setItem('userName', name);
+            localStorage.setItem('userDistrict', district);
+            localStorage.setItem('userAddress', address);
+            db.ref('users/' + p).update({ name, district, address }).then(() => {
+                showToast('প্রোফাইল ঠিকানা আপডেট হয়েছে!');
+                loadAccount();
+            });
+        }
+
         function loadAccount() {
             const n = localStorage.getItem('userName');
             const p = localStorage.getItem('userPhone');
+            const savedDist = localStorage.getItem('userDistrict') || '';
+            const savedAddr = localStorage.getItem('userAddress') || '';
             const acc = document.getElementById('account');
             
             if(!p) {
@@ -1224,20 +1470,40 @@
                 </div>`;
             } else {
                 acc.innerHTML = `
-                <div class="max-w-md mx-auto mt-5 animate-slide-up">
-                    <div class="bg-neutral-900 p-6 rounded-2xl border border-neutral-800 text-center mb-4">
-                        <div class="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-neutral-800">
-                            <i class="fa fa-user text-3xl text-white"></i>
+                <div class="max-w-md mx-auto mt-3 animate-slide-up space-y-3">
+                    <div class="glass-card p-5 rounded-2xl border border-neutral-800/90 text-center shadow-lg">
+                        <div class="w-16 h-16 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-full flex items-center justify-center mx-auto mb-3 border-4 border-neutral-800 shadow-md">
+                            <i class="fa fa-user text-2xl text-white"></i>
                         </div>
-                        <h3 class="text-xl font-bold text-white">${n}</h3>
-                        <p class="text-gray-400 text-sm mt-1"><i class="fa fa-phone mr-1 text-blue-500"></i> ${p}</p>
+                        <h3 class="text-lg font-bold text-white">${n}</h3>
+                        <p class="text-gray-400 text-xs mt-1"><i class="fa fa-phone mr-1 text-blue-500"></i> ${p}</p>
+                        <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-neutral-800/80 text-xs">
+                            <button onclick="showPage('orders', document.querySelectorAll('.nav-btn')[2])" class="bg-neutral-800/90 hover:bg-neutral-700 py-2 rounded-xl font-bold text-blue-300 border border-neutral-700/60">
+                                <i class="fa fa-truck mr-1"></i> আমার অর্ডার
+                            </button>
+                            <button onclick="openCartModal()" class="bg-neutral-800/90 hover:bg-neutral-700 py-2 rounded-xl font-bold text-emerald-300 border border-neutral-700/60">
+                                <i class="fa fa-shopping-cart mr-1"></i> কার্ট দেখুন
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="bg-neutral-900 p-6 rounded-2xl border border-neutral-800 mb-4">
-                        <h4 class="text-white font-bold mb-3 flex items-center gap-2 text-sm">
+                    <div class="bg-neutral-900 p-4 rounded-2xl border border-neutral-800 space-y-2.5">
+                        <h4 class="text-white font-bold flex items-center gap-2 text-xs">
+                            <i class="fa fa-map-marker-alt text-blue-500"></i> ডিফল্ট ডেলিভারি তথ্য সেভ করুন
+                        </h4>
+                        <input type="text" id="editAccName" value="${n || ''}" placeholder="আপনার নাম" class="w-full bg-neutral-800 text-white p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500">
+                        <input type="text" id="editAccDistrict" value="${savedDist}" placeholder="জেলা (যেমন: Sylhet, Dhaka)" class="w-full bg-neutral-800 text-white p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500">
+                        <textarea id="editAccAddress" rows="2" placeholder="সম্পূর্ণ ঠিকানা..." class="w-full bg-neutral-800 text-white p-2.5 rounded-lg text-xs outline-none focus:ring-1 focus:ring-blue-500">${savedAddr}</textarea>
+                        <button onclick="saveProfileDetails()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl font-bold text-xs active:scale-95 transition">
+                            তথ্য সংরক্ষণ করুন
+                        </button>
+                    </div>
+
+                    <div class="bg-neutral-900 p-4 rounded-2xl border border-neutral-800">
+                        <h4 class="text-white font-bold mb-1.5 flex items-center gap-2 text-xs">
                             <i class="fa fa-shield-halved text-blue-500"></i> আমাদের বিশ্বস্ততা
                         </h4>
-                        <p class="text-gray-400 text-xs leading-relaxed">
+                        <p class="text-gray-400 text-[11px] leading-relaxed">
                             আমরা গ্রাহকদের সর্বোচ্চ নিরাপত্তা এবং সঠিক পণ্য সরবরাহে অঙ্গীকারবদ্ধ। আপনার প্রতিটি অর্ডার আমাদের কাছে অত্যন্ত গুরুত্বপূর্ণ।
                         </p>
                     </div>
@@ -1282,12 +1548,11 @@
         function searchProducts() {
             const query = document.getElementById('searchInput').value.toLowerCase().trim();
             if(!query) { resetHomeProducts(); return; }
+            setActiveQuickPill('pill-all');
             isCategoryFiltered = true;
             showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             document.getElementById('product-title-label').innerText = "Search Result: " + query;
             db.ref('products').once('value', (snapshot) => {
-                const container = document.getElementById('product-container');
-                container.innerHTML = '';
                 productsData = {};
                 const matched = [];
                 snapshot.forEach((child) => {
@@ -1299,9 +1564,8 @@
                         matched.push(id);
                     }
                 });
-                matched.reverse().forEach(id => {
-                    container.innerHTML += renderProductCard(id);
-                });
+                matched.reverse();
+                renderProductGridList(matched);
             });
         }
 
@@ -1336,17 +1600,15 @@
 
         function renderHomeProductsFromCache() {
             isCategoryFiltered = false;
+            setActiveQuickPill('pill-all');
             document.getElementById('product-title-label').innerText = "Flash Sale";
-            const container = document.getElementById('product-container');
-            container.innerHTML = '';
             productsData = { ...allProductsCache };
-            allProductIdsOrdered.forEach(id => {
-                container.innerHTML += renderProductCard(id);
-            });
+            renderProductGridList(allProductIdsOrdered);
         }
 
         function resetHomeProducts() {
             isCategoryFiltered = false;
+            setActiveQuickPill('pill-all');
             document.getElementById('product-title-label').innerText = "Flash Sale";
             if (allProductIdsOrdered.length > 0) {
                 renderHomeProductsFromCache();
@@ -1376,11 +1638,10 @@
 
         function filterByCategory(name) {
             isCategoryFiltered = true;
+            setActiveQuickPill('pill-all');
             showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             document.getElementById('product-title-label').innerText = "Category: " + name;
             db.ref('products').orderByChild('category').equalTo(name).once('value', (s) => {
-                const container = document.getElementById('product-container');
-                container.innerHTML = '';
                 productsData = {};
                 const ids = [];
                 s.forEach((c) => { 
@@ -1390,28 +1651,46 @@
                     productsData[id] = p;
                     ids.push(id);
                 });
-                ids.reverse().forEach(id => {
-                    container.innerHTML += renderProductCard(id);
-                });
+                ids.reverse();
+                renderProductGridList(ids);
             });
+        }
+
+        function getDiscountPercent(price, oldPrice) {
+            const p = Number(price) || 0;
+            const op = Number(oldPrice) || 0;
+            if (op > p && p > 0) {
+                return Math.round(((op - p) / op) * 100);
+            }
+            return 0;
         }
 
         function renderProductCard(id) {
             const p = productsData[id];
             if(!p) return '';
             const mainImg = getPrimaryImage(p);
+            const disc = getDiscountPercent(p.price, p.oldPrice);
+            const isSaved = wishlist.includes(id);
             
+            const badgeHTML = disc > 0
+                ? `<div class="absolute top-1.5 left-1.5 z-10 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow">-${disc}%</div>`
+                : `<div class="absolute top-1.5 left-1.5 z-10 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow">HOT</div>`;
+
+            const wishBtnHTML = `
+                <button type="button" onclick="event.stopPropagation(); toggleWishlist('${id}')" title="সেভ করুন" class="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-black/65 backdrop-blur-sm border border-white/10 flex items-center justify-center ${isSaved ? 'text-rose-500' : 'text-gray-300 hover:text-rose-400'} active:scale-90 transition">
+                    <i class="fa fa-heart text-[9.5px]"></i>
+                </button>`;
+
             const oldPriceHTML = p.oldPrice ? `<span class="text-[8.5px] sm:text-[9.5px] text-gray-500 line-through leading-none">৳${p.oldPrice}</span>` : '';
             return `
-            <div class="group bg-gradient-to-b from-neutral-900 to-neutral-950 rounded-2xl shadow-lg border border-neutral-800/90 hover:border-blue-500/50 transition-all duration-300 animate-slide-up flex flex-col relative">
-                <div class="absolute top-1.5 left-1.5 z-10 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow">
-                    HOT
-                </div>
+            <div class="group glass-card rounded-2xl shadow-lg border border-neutral-800/90 hover:border-blue-500/50 transition-all duration-300 animate-slide-up flex flex-col relative">
+                ${badgeHTML}
+                ${wishBtnHTML}
                 <div onclick="openProduct('${id}')" class="w-full bg-neutral-800/60 flex items-center justify-center overflow-hidden rounded-t-2xl cursor-pointer">
                     <img src="${mainImg}" alt="${p.title || 'Product'}" class="w-full h-auto max-h-40 object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
                 <div onclick="openProduct('${id}')" class="px-2 pt-2 pb-1 cursor-pointer">
-                    <p class="text-[10px] sm:text-xs text-gray-100 font-semibold leading-snug break-words group-hover:text-blue-400 transition-colors">${p.title || ''}</p>
+                    <p class="text-[10px] sm:text-xs text-gray-100 font-semibold leading-snug break-words line-clamp-2 group-hover:text-blue-400 transition-colors">${p.title || ''}</p>
                 </div>
                 <div class="px-2 pb-2 pt-1.5 flex items-end justify-between border-t border-neutral-800/80 gap-1">
                     <div class="flex flex-col gap-0.5">
@@ -1431,6 +1710,7 @@
             if (!p) return;
             activeProductId = id;
             currentZoomIndex = 0;
+            syncModalWishlistButton(id);
             history.pushState({ modal: 'product' }, '');
             
             document.getElementById('modalTitle').innerText = p.title || '';
@@ -1438,11 +1718,25 @@
             document.getElementById('modalOldPrice').innerText = p.oldPrice ? "৳" + p.oldPrice : "";
             document.getElementById('modalDesc').innerText = p.desc || 'কোনো বিবরণ দেওয়া হয়নি।';
 
+            const disc = getDiscountPercent(p.price, p.oldPrice);
+            const discBadge = document.getElementById('modalDiscountBadge');
+            if (discBadge) {
+                if (disc > 0) {
+                    discBadge.innerText = `${disc}% ছাড়ে পাচ্ছেন`;
+                    discBadge.classList.remove('hidden');
+                } else {
+                    discBadge.classList.add('hidden');
+                }
+            }
+
             const imageList = getProductImages(p);
 
             // Primary display image setup
             document.getElementById('modalImageContainer').innerHTML = `
                 <img id="mainProductImg" src="${imageList[0]}" class="object-contain h-full w-full transition-all duration-300 rounded-lg">
+                <span class="absolute bottom-2 right-2 bg-black/70 text-gray-200 text-[9px] px-2 py-0.5 rounded-full border border-white/10 pointer-events-none">
+                    <i class="fa fa-search-plus mr-0.5 text-blue-400"></i> জুম করুন
+                </span>
             `;
 
             // Thumbnails gallery setup
@@ -1500,19 +1794,29 @@
             }
 
             closeProduct();
+            isCartCheckoutMode = false;
+            singleOrderQty = 1;
+            const qtyEl = document.getElementById('singleOrderQtyVal');
+            if (qtyEl) qtyEl.innerText = '1';
+            document.getElementById('singleOrderQtyRow')?.classList.remove('hidden');
+
             history.pushState({ modal: 'orderForm' }, '');
             document.getElementById('custName').value = localStorage.getItem('userName') || ''; 
             document.getElementById('custPhone').value = userPhone; 
-            document.getElementById('custDistrict').value = ""; 
+            document.getElementById('custDistrict').value = localStorage.getItem('userDistrict') || ""; 
+            document.getElementById('custAddress').value = localStorage.getItem('userAddress') || ""; 
+            if (document.getElementById('custNote')) document.getElementById('custNote').value = "";
             
             const rawPriceText = document.getElementById('modalPrice').innerText;
             const numericPrice = parseInt(rawPriceText.replace('৳', '')) || 0;
+            singleOrderUnitPrice = numericPrice;
             currentBasePrice = numericPrice;
 
             document.getElementById('orderProductName').innerText = document.getElementById('modalTitle').innerText; 
             document.getElementById('orderProductPrice').innerText = rawPriceText;
             document.getElementById('orderDeliveryCharge').innerText = '৳0';
             document.getElementById('orderTotalPrice').innerText = rawPriceText;
+            if (document.getElementById('custDistrict').value) updateDeliveryCharge();
             
             document.getElementById('orderFormModal').classList.remove('hidden'); 
             document.getElementById('orderFormModal').classList.add('flex');
@@ -1524,6 +1828,7 @@
             const name = document.getElementById('custName').value.trim();
             const district = document.getElementById('custDistrict').value;
             const address = document.getElementById('custAddress').value.trim();
+            const note = document.getElementById('custNote')?.value.trim() || '';
 
             if(!phone || !name || !district || !address) {
                 showToast('সব প্রয়োজনীয় ফিল্ড পূরণ করুন', 'error');
@@ -1532,9 +1837,13 @@
 
             const deliveryChargeText = document.getElementById('orderDeliveryCharge').innerText;
             const finalTotalText = document.getElementById('orderTotalPrice').innerText;
+            const baseProductName = document.getElementById('orderProductName').innerText;
+            const finalProductTitle = (!isCartCheckoutMode && singleOrderQty > 1)
+                ? `${baseProductName} (${singleOrderQty}x)`
+                : baseProductName;
 
             const orderData = { 
-                product: document.getElementById('orderProductName').innerText, 
+                product: finalProductTitle, 
                 price: finalTotalText, 
                 productPriceOnly: document.getElementById('orderProductPrice').innerText,
                 deliveryCharge: deliveryChargeText,
@@ -1542,7 +1851,8 @@
                 contactPhone: phone, 
                 accountPhone: localStorage.getItem('userPhone'), 
                 district: district,
-                address: address, 
+                address: address,
+                note: note,
                 status: 'Pending', 
                 time: new Date().toLocaleString() 
             };
@@ -1692,18 +2002,24 @@
                         </div>`;
                     }
 
+                    const noteHTML = o.note ? `<p>নোট: <span class="text-amber-300">${o.note}</span></p>` : '';
+
                     list.innerHTML += `
-                    <div class="bg-neutral-900 p-3.5 rounded-2xl border border-neutral-800 shadow-sm animate-slide-up">
-                        <div class="flex justify-between items-start mb-2">
+                    <div class="glass-card p-3.5 rounded-2xl border border-neutral-800/90 shadow-sm animate-slide-up">
+                        <div class="flex justify-between items-start mb-2 gap-2">
                             <div>
-                                <h4 class="font-bold text-xs text-white">${o.product}</h4>
-                                <p class="text-[9px] text-gray-500 mt-0.5">${o.time || ''}</p>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[8.5px] font-mono bg-neutral-800 text-gray-400 px-1.5 py-0.5 rounded border border-neutral-700/60">#${orderId.slice(-6).toUpperCase()}</span>
+                                    <p class="text-[9px] text-gray-500">${o.time || ''}</p>
+                                </div>
+                                <h4 class="font-bold text-xs text-white mt-1">${o.product}</h4>
                             </div>
-                            <span class="text-[9px] font-bold px-2 py-0.5 rounded-full border ${statusBg}">${o.status}</span>
+                            <span class="text-[9px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ${statusBg}">${o.status}</span>
                         </div>
                         <div class="text-[10px] text-gray-400 space-y-0.5 bg-neutral-800/50 p-2 rounded-xl border border-neutral-800">
                             <p>জেলা: <span class="text-gray-200 font-semibold">${o.district || 'N/A'}</span></p>
                             <p>ঠিকানা: <span class="text-gray-200">${o.address || 'N/A'}</span></p>
+                            ${noteHTML}
                             <p class="text-blue-400 font-extrabold text-xs mt-1 pt-1 border-t border-neutral-700/50">মোট বিল: ${o.price}</p>
                         </div>
                         ${cancelButtonHTML}
@@ -1767,6 +2083,7 @@
             loadCategories();
             loadProducts();
             updateCartBadge();
+            updateWishlistBadge();
             showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             
             // Set initial history state
