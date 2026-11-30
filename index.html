@@ -565,6 +565,8 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
+        const SHARE_WORKER_URL = "https://offershop-share.drby6990.workers.dev";
+
         let productsData = {};
         let currentDisplayedIds = [];
         let allProductsCache = {};
@@ -791,7 +793,7 @@
 
         /* --- Product Link Share Feature --- */
         function buildProductShareUrl(id) {
-            const url = new URL(window.location.href);
+            const url = new URL(SHARE_WORKER_URL);
             url.searchParams.set('product', id);
             return url.toString();
         }
