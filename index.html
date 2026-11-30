@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title> অফার শপ - Best Shopping</title>
+    <title>অফার শপ - Best Shopping</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     
@@ -28,6 +28,12 @@
         
         .animate-slide-up { animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
         @keyframes slideUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        @keyframes subtlePulseGlow {
+            0%, 100% { box-shadow: 0 4px 16px -2px rgba(59, 130, 246, 0.16); }
+            50% { box-shadow: 0 6px 22px -2px rgba(59, 130, 246, 0.28); }
+        }
+        .promo-glow { animation: subtlePulseGlow 3.5s ease-in-out infinite; }
         
         @keyframes scrollNotice { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
         .animate-notice { display: inline-block; animation: scrollNotice 18s linear infinite; }
@@ -40,7 +46,7 @@
         .animate-banner-notice {
             display: inline-block;
             white-space: nowrap;
-            animation: bannerNotice 12s linear infinite;
+            animation: bannerNotice 13s linear infinite;
         }
 
         /* Smooth Transition for Touch Zoom Container */
@@ -56,18 +62,18 @@
         }
 
         .glass-card {
-            background: linear-gradient(160deg, rgba(24, 24, 27, 0.96) 0%, rgba(12, 12, 14, 0.98) 100%);
+            background: linear-gradient(165deg, #17181f 0%, #0d0e12 100%);
         }
     </style>
 </head>
-<body class="bg-black pb-24 font-sans text-gray-200 min-h-screen selection:bg-blue-600 selection:text-white">
+<body class="bg-[#070709] pb-24 font-sans text-gray-200 min-h-screen selection:bg-blue-600 selection:text-white">
 
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[300] flex flex-col gap-2 pointer-events-none w-11/12 max-w-sm"></div>
 
     <!-- Sticky Announcement Notice Bar -->
-    <div id="noticeContainer" class="bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-900 text-white text-[10px] py-1 px-2.5 flex items-center gap-1.5 border-b border-blue-800/50 hidden">
-        <span class="bg-blue-600 text-[8px] font-extrabold px-1.5 py-0.5 rounded uppercase flex-shrink-0 animate-pulse">নোটিশ</span>
+    <div id="noticeContainer" class="bg-gradient-to-r from-blue-950 via-indigo-950 to-blue-950 text-white text-[11px] py-1.5 px-3 flex items-center gap-2 border-b border-blue-800/40 hidden">
+        <span class="bg-blue-600 text-[9px] font-extrabold px-2 py-0.5 rounded uppercase flex-shrink-0">নোটিশ</span>
         <div class="overflow-hidden whitespace-nowrap w-full">
             <p id="noticeText" class="inline-block animate-notice"></p>
         </div>
@@ -104,104 +110,110 @@
         </div>
     </div>
 
-    <!-- Compact Search & Cart Header -->
-    <div class="bg-neutral-900/95 backdrop-blur-md px-2.5 py-1.5 sticky top-0 z-50 border-b border-neutral-800/90 shadow-md">
-        <div class="flex items-center gap-1.5">
-            <div class="flex items-center gap-1.5 bg-neutral-800/90 px-2 py-1 rounded-lg flex-1 border border-neutral-700/60 focus-within:border-blue-500/60 transition">
-                <i class="fa fa-search text-gray-400 pl-1 text-xs"></i>
-                <input type="text" id="searchInput" oninput="toggleClearSearchBtn()" onkeydown="if(event.key==='Enter'){searchProducts();}" placeholder="পণ্য বা আইটেম খুঁজুন..." class="bg-transparent outline-none w-full text-[11px] text-white placeholder-gray-500 py-0.5">
-                <button type="button" id="clearSearchBtn" onclick="clearSearchInput()" title="মুছুন" class="text-gray-400 hover:text-white px-1 py-0.5 rounded-md active:scale-95 transition hidden items-center justify-center flex-shrink-0">
+    <!-- Clean Side Search Bar + 2 Spacious Quick Icons Header -->
+    <div class="bg-[#111218]/95 backdrop-blur-lg px-3 py-2 sticky top-0 z-50 border-b border-neutral-800/90 shadow-md">
+        <div class="flex items-center gap-2">
+            <!-- Side Search Bar (Takes ~72% width so right icons have clean breathing room) -->
+            <div class="flex items-center gap-1.5 bg-neutral-900 px-2.5 py-1.5 rounded-xl flex-1 border border-neutral-800 focus-within:border-blue-500/70 transition">
+                <i class="fa fa-search text-blue-400 text-xs"></i>
+                <input type="text" id="searchInput" oninput="toggleClearSearchBtn()" onkeydown="if(event.key==='Enter'){searchProducts();}" placeholder="পণ্য খুঁজুন..." class="bg-transparent outline-none w-full text-xs text-white placeholder-gray-500 min-w-0">
+                <button type="button" id="clearSearchBtn" onclick="clearSearchInput()" title="মুছুন" class="text-gray-400 hover:text-white px-0.5 rounded-md active:scale-95 transition hidden items-center justify-center flex-shrink-0">
                     <i class="fa fa-times-circle text-xs"></i>
                 </button>
-                <button type="button" onclick="openImageSearchPicker()" title="ছবি দিয়ে খুঁজুন" class="text-blue-400 hover:text-blue-300 px-1.5 py-0.5 rounded-md active:scale-95 transition flex items-center justify-center flex-shrink-0">
+                <button type="button" onclick="openImageSearchPicker()" title="ছবি দিয়ে খুঁজুন" class="text-cyan-400 hover:text-cyan-300 px-1 rounded-md active:scale-95 transition flex items-center justify-center flex-shrink-0">
                     <i class="fa fa-camera text-xs"></i>
                 </button>
             </div>
-            <button onclick="searchProducts()" class="bg-[#2563eb] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold active:scale-95 transition shadow-md shadow-blue-600/20 flex-shrink-0">খুঁজুন</button>
-            <button onclick="openCartModal()" class="relative bg-neutral-800 hover:bg-neutral-700 text-white p-1.5 rounded-lg text-xs font-bold active:scale-95 transition border border-neutral-700 flex items-center justify-center flex-shrink-0">
-                <i class="fa fa-shopping-cart text-xs text-blue-400"></i>
-                <span id="cartBadge" class="absolute -top-1 -right-1 bg-red-600 text-white text-[8px] font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center hidden">0</span>
+
+            <button onclick="searchProducts()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition flex-shrink-0">
+                খুঁজুন
+            </button>
+
+            <!-- Wishlist Shortcut Icon -->
+            <button onclick="showPage('home', document.querySelectorAll('.nav-btn')[0], false); filterQuickCollection('wishlist');" title="সেভ করা পণ্য" class="relative w-8 h-8 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-rose-400 flex items-center justify-center border border-neutral-800 active:scale-95 transition flex-shrink-0">
+                <i class="fa fa-heart text-xs"></i>
+                <span id="headerWishlistDot" class="hidden absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+            </button>
+
+            <!-- Cart Shortcut Icon -->
+            <button onclick="openCartModal()" title="শপিং কার্ট" class="relative w-8 h-8 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-blue-400 flex items-center justify-center border border-neutral-800 active:scale-95 transition flex-shrink-0">
+                <i class="fa fa-shopping-cart text-xs"></i>
+                <span id="cartBadge" class="absolute -top-1 -right-1 bg-rose-600 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
             </button>
         </div>
     </div>
 
-    <!-- Home Page -->
+    <!-- Home Page (Clean Order: Premium Offer Banner -> Categories -> Filter Pills -> Products Grid) -->
     <div id="home" class="page active">
-        <!-- Compact Dynamic Hero Notice Banner -->
-        <div class="px-2.5 pt-1.5 pb-0.5">
-            <div class="relative rounded-xl bg-gradient-to-r from-blue-950/80 via-neutral-900 to-indigo-950/80 px-2.5 py-1.5 border border-blue-500/30 overflow-hidden shadow-sm flex items-center gap-1.5">
-                
-                <!-- Fixed Badges -->
-                <div class="flex items-center gap-1 flex-shrink-0 z-10 border-r border-neutral-700/60 pr-1.5">
-                    <span class="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-[7.5px] font-extrabold px-1 py-0.5 rounded flex items-center gap-0.5">
-                        <i class="fa fa-bolt text-amber-400 text-[6px]"></i> Best
-                    </span>
-                    <span class="text-[7.5px] text-green-400 font-medium flex items-center gap-0.5">
-                        <i class="fa fa-circle text-[4px] animate-pulse"></i> ১০০% বিশ্বস্ত
-                    </span>
-                </div>
-
-                <!-- Animated Scrolling Notice Text -->
-                <div class="relative z-10 flex-1 overflow-hidden whitespace-nowrap">
-                    <h2 id="heroTitleDisplay" class="animate-banner-notice font-semibold text-[10px] text-white">
-                        পাইকারি দামে উন্নতমানের পণ্য 😍 — সেরা দামে আকর্ষণীয় <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">সকল প্রোডাক্ট ও সামগ্রী</span>
+        <!-- 1. Top Premium Offer Banner -->
+        <div class="px-3 pt-2.5 pb-1">
+            <div class="promo-glow relative rounded-2xl bg-gradient-to-r from-[#172554] via-[#111827] to-[#1e1b4b] px-3 py-2 border border-blue-500/30 overflow-hidden flex items-center gap-2">
+                <span class="bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[10px] font-extrabold px-2 py-0.5 rounded-md flex items-center gap-1 flex-shrink-0">
+                    <i class="fa fa-crown text-[9px]"></i> অফার শপ
+                </span>
+                <div class="flex-1 overflow-hidden whitespace-nowrap">
+                    <h2 id="heroTitleDisplay" class="animate-banner-notice font-semibold text-xs text-white">
+                        পাইকারি দামে উন্নতমানের পণ্য ✨ — সেরা দামে আকর্ষণীয় <span class="text-cyan-300 font-bold">সকল প্রোডাক্ট ও সামগ্রী</span>
                     </h2>
                 </div>
             </div>
         </div>
 
-        <!-- Quick Filter & Wishlist Strip -->
-        <div class="px-2.5 pt-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button id="pill-all" onclick="filterQuickCollection('all')" class="quick-pill bg-blue-600 text-white text-[9.5px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1 shadow-sm shadow-blue-600/25 active:scale-95 transition">
-                <i class="fa fa-fire text-[8.5px]"></i> সব অফার
-            </button>
-            <button id="pill-discount" onclick="filterQuickCollection('discount')" class="quick-pill bg-neutral-900 text-gray-300 hover:text-white border border-neutral-800 text-[9.5px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1 active:scale-95 transition">
-                <i class="fa fa-percent text-[8px] text-emerald-400"></i> ডিসকাউন্ট পণ্য
-            </button>
-            <button id="pill-wishlist" onclick="filterQuickCollection('wishlist')" class="quick-pill bg-neutral-900 text-gray-300 hover:text-white border border-neutral-800 text-[9.5px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1 active:scale-95 transition">
-                <i class="fa fa-heart text-[8px] text-rose-400"></i> সেভ করা পণ্য <span id="wishlistCountBadge" class="bg-neutral-800 text-rose-300 px-1 rounded-full text-[8px]">0</span>
-            </button>
-        </div>
-
-        <!-- Interactive Categories Slider (Larger Category Cards & Images) -->
-        <div class="px-2.5 my-2">
-            <div class="flex justify-between items-center mb-1.5">
-                <h3 class="font-bold text-gray-300 text-[10px] uppercase tracking-wider flex items-center gap-1">
-                    <i class="fa fa-border-all text-blue-500 text-[10px]"></i> ক্যাটাগরি সমূহ
+        <!-- 2. Categories Slider -->
+        <div class="px-3 my-2">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="font-bold text-gray-200 text-xs flex items-center gap-1.5">
+                    <i class="fa fa-layer-group text-blue-400 text-xs"></i> ক্যাটাগরি সমূহ
                 </h3>
-                <div class="flex items-center gap-1">
-                    <button onclick="scrollCategories(-160)" title="পেছনে যান" class="w-5 h-5 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded-full flex items-center justify-center text-[9px] border border-neutral-700 active:scale-90 transition">
+                <div class="flex items-center gap-1.5">
+                    <button onclick="scrollCategories(-160)" title="পেছনে যান" class="w-6 h-6 bg-neutral-900 hover:bg-neutral-800 text-gray-300 rounded-full flex items-center justify-center text-[10px] border border-neutral-800 active:scale-90 transition">
                         <i class="fa fa-chevron-left"></i>
                     </button>
-                    <button onclick="scrollCategories(160)" title="সামনে যান" class="w-5 h-5 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded-full flex items-center justify-center text-[9px] border border-neutral-700 active:scale-90 transition">
+                    <button onclick="scrollCategories(160)" title="সামনে যান" class="w-6 h-6 bg-neutral-900 hover:bg-neutral-800 text-gray-300 rounded-full flex items-center justify-center text-[10px] border border-neutral-800 active:scale-90 transition">
                         <i class="fa fa-chevron-right"></i>
                     </button>
                 </div>
             </div>
             
-            <div id="home-category-list" class="flex gap-2.5 overflow-x-auto no-scrollbar py-0.5 items-start"></div>
+            <div id="home-category-list" class="flex gap-3 overflow-x-auto no-scrollbar py-0.5 items-start"></div>
         </div>
 
-        <!-- Product Grid Header -->
-        <div class="px-2.5 pb-6">
-            <div class="flex justify-between items-center mb-2 gap-1.5">
-                <div class="flex items-center gap-1.5 min-w-0">
+        <!-- 3. Filter Pills Strip -->
+        <div class="px-3 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button id="pill-all" onclick="filterQuickCollection('all')" class="quick-pill bg-blue-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full whitespace-nowrap flex items-center gap-1.5 shadow-sm shadow-blue-600/25 active:scale-95 transition">
+                <i class="fa fa-fire text-[10px]"></i> সব অফার
+            </button>
+            <button id="pill-discount" onclick="filterQuickCollection('discount')" class="quick-pill bg-neutral-900 text-gray-300 hover:text-white border border-neutral-800 text-[11px] font-semibold px-3 py-1.5 rounded-full whitespace-nowrap flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa fa-percent text-[10px] text-emerald-400"></i> ডিসকাউন্ট
+            </button>
+            <button id="pill-wishlist" onclick="filterQuickCollection('wishlist')" class="quick-pill bg-neutral-900 text-gray-300 hover:text-white border border-neutral-800 text-[11px] font-semibold px-3 py-1.5 rounded-full whitespace-nowrap flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa fa-heart text-[10px] text-rose-400"></i> সেভড <span id="wishlistCountBadge" class="bg-neutral-800 text-rose-300 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+            </button>
+            <button id="pill-recent" onclick="filterQuickCollection('recent')" class="quick-pill bg-neutral-900 text-gray-300 hover:text-white border border-neutral-800 text-[11px] font-semibold px-3 py-1.5 rounded-full whitespace-nowrap flex items-center gap-1.5 active:scale-95 transition">
+                <i class="fa fa-clock-rotate-left text-[10px] text-cyan-400"></i> রিসেন্ট <span id="recentCountBadge" class="bg-neutral-800 text-cyan-300 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+            </button>
+        </div>
+
+        <!-- 4. Product Grid Header & Cards -->
+        <div class="px-3 pb-6">
+            <div class="flex justify-between items-center mb-2.5 gap-2">
+                <div class="flex items-center gap-2 min-w-0">
                     <span class="relative flex h-2 w-2 flex-shrink-0">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                     </span>
-                    <h3 id="product-title-label" class="font-bold text-gray-100 text-xs truncate">Flash Sale</h3>
+                    <h3 id="product-title-label" class="font-bold text-white text-xs sm:text-sm truncate">Flash Sale</h3>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <select id="sortProductsSelect" onchange="applySortOnCurrentView()" title="দাম অনুযায়ী সাজান" class="bg-neutral-900 text-gray-300 text-[9.5px] font-semibold px-2 py-1 rounded-lg border border-neutral-800 outline-none focus:border-blue-500">
+                    <select id="sortProductsSelect" onchange="applySortOnCurrentView()" title="দাম অনুযায়ী সাজান" class="bg-neutral-900 text-gray-200 text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-lg border border-neutral-800 outline-none focus:border-blue-500">
                         <option value="default">নতুন আগে</option>
                         <option value="low-high">কম দাম আগে</option>
                         <option value="high-low">বেশি দাম আগে</option>
                     </select>
-                    <button onclick="resetHomeProducts()" class="text-[10px] text-blue-400 font-bold hover:underline">সবগুলো দেখুন</button>
+                    <button onclick="resetHomeProducts()" class="text-[11px] text-blue-400 font-bold hover:underline">সব দেখুন</button>
                 </div>
             </div>
-            <div id="product-container" class="grid grid-cols-3 gap-2 sm:gap-2.5 items-start"></div>
+            <div id="product-container" class="grid grid-cols-3 gap-2.5 items-start"></div>
         </div>
     </div>
 
@@ -335,8 +347,8 @@
                     <button type="button" id="modalWishlistBtn" onclick="toggleWishlist(activeProductId)" title="সেভ করুন" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-rose-400 flex items-center justify-center text-xs border border-neutral-700 active:scale-90 transition">
                         <i class="fa fa-heart"></i>
                     </button>
-                    <button type="button" onclick="shareActiveProduct()" title="শেয়ার করুন" class="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-blue-400 flex items-center justify-center text-xs border border-neutral-700 active:scale-90 transition">
-                        <i class="fa fa-share-alt"></i>
+                    <button type="button" onclick="shareActiveProduct()" title="পণ্যের লিংক শেয়ার করুন" class="w-8 h-8 rounded-full bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 flex items-center justify-center text-xs border border-blue-500/30 active:scale-90 transition">
+                        <i class="fa fa-link"></i>
                     </button>
                     <button onclick="closeProduct()" class="text-gray-400 text-3xl leading-none px-1">&times;</button>
                 </div>
@@ -513,12 +525,12 @@
     </div>
 
     <!-- Bottom Navigation -->
-    <div class="fixed bottom-0 w-full bg-neutral-900/95 backdrop-blur-md flex justify-around py-1.5 border-t border-neutral-800 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.4)] z-50">
-        <button onclick="showPage('home', this)" class="nav-btn nav-active flex flex-col items-center gap-0.5"><i class="fa fa-home text-sm"></i><span class="text-[8.5px]">Home</span></button>
-        <button onclick="showPage('categories', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-th-large text-sm"></i><span class="text-[8.5px]">Categories</span></button>
-        <button onclick="showPage('orders', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-truck text-sm"></i><span class="text-[8.5px]">Orders</span></button>
-        <button onclick="showPage('messages', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-comment-dots text-sm"></i><span class="text-[8.5px]">Message</span></button>
-        <button onclick="showPage('account', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-user text-sm"></i><span class="text-[8.5px]">Account</span></button>
+    <div class="fixed bottom-0 w-full bg-[#101116]/95 backdrop-blur-lg flex justify-around py-2 border-t border-neutral-800/90 shadow-[0_-6px_18px_-4px_rgba(0,0,0,0.65)] z-50">
+        <button onclick="showPage('home', this)" class="nav-btn nav-active flex flex-col items-center gap-0.5"><i class="fa fa-home text-sm"></i><span class="text-[9.5px] font-medium">Home</span></button>
+        <button onclick="showPage('categories', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-th-large text-sm"></i><span class="text-[9.5px] font-medium">Categories</span></button>
+        <button onclick="showPage('orders', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-truck text-sm"></i><span class="text-[9.5px] font-medium">Orders</span></button>
+        <button onclick="showPage('messages', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-comment-dots text-sm"></i><span class="text-[9.5px] font-medium">Message</span></button>
+        <button onclick="showPage('account', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-user text-sm"></i><span class="text-[9.5px] font-medium">Account</span></button>
     </div>
 
     <!-- Firebase Compat Libraries -->
@@ -550,6 +562,8 @@
         let activePageId = 'home';
         let cart = JSON.parse(localStorage.getItem('cartItems')) || [];
         let wishlist = JSON.parse(localStorage.getItem('wishlistItems')) || [];
+        let recentlyViewed = JSON.parse(localStorage.getItem('recentlyViewedItems')) || [];
+        let pendingSharedProductId = new URLSearchParams(window.location.search).get('product') || null;
         let currentBasePrice = 0;
         let singleOrderUnitPrice = 0;
         let singleOrderQty = 1;
@@ -629,10 +643,28 @@
             }, 2500);
         }
 
+        /* --- Recently Viewed Helpers --- */
+        function recordRecentlyViewed(id) {
+            if (!id) return;
+            recentlyViewed = [id, ...recentlyViewed.filter(item => item !== id)].slice(0, 18);
+            localStorage.setItem('recentlyViewedItems', JSON.stringify(recentlyViewed));
+            updateRecentBadge();
+        }
+
+        function updateRecentBadge() {
+            const badge = document.getElementById('recentCountBadge');
+            if (badge) badge.innerText = recentlyViewed.length;
+        }
+
         /* --- Wishlist Helpers --- */
         function updateWishlistBadge() {
             const badge = document.getElementById('wishlistCountBadge');
+            const dot = document.getElementById('headerWishlistDot');
             if (badge) badge.innerText = wishlist.length;
+            if (dot) {
+                if (wishlist.length > 0) dot.classList.remove('hidden');
+                else dot.classList.add('hidden');
+            }
             localStorage.setItem('wishlistItems', JSON.stringify(wishlist));
         }
 
@@ -704,6 +736,21 @@
                             কোনো পণ্য সেভ করা নেই। পণ্য কার্ডের হার্ট আইকনে ক্লিক করে সেভ করুন।
                         </div>`;
                 }
+                return;
+            }
+            if (type === 'recent') {
+                setActiveQuickPill('pill-recent');
+                isCategoryFiltered = true;
+                document.getElementById('product-title-label').innerText = "সম্প্রতি দেখা পণ্য";
+                productsData = { ...allProductsCache };
+                const validRecent = recentlyViewed.filter(id => Boolean(allProductsCache[id]));
+                renderProductGridList(validRecent);
+                if (validRecent.length === 0) {
+                    document.getElementById('product-container').innerHTML = `
+                        <div class="col-span-3 text-center py-8 text-gray-500 text-xs">
+                            এখনো কোনো পণ্যের বিস্তারিত দেখা হয়নি। যেকোনো পণ্যে ক্লিক করলে এখানে জমা হবে।
+                        </div>`;
+                }
             }
         }
 
@@ -728,21 +775,52 @@
             resetHomeProducts();
         }
 
-        /* --- Product Share Feature --- */
-        function shareActiveProduct() {
-            const p = productsData[activeProductId] || allProductsCache[activeProductId];
-            if (!p) return;
+        /* --- Product Link Share Feature --- */
+        function buildProductShareUrl(id) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('product', id);
+            return url.toString();
+        }
+
+        function shareProductById(id) {
+            const p = productsData[id] || allProductsCache[id];
+            if (!p || !id) return;
+            const shareUrl = buildProductShareUrl(id);
             const shareText = `${p.title || 'পণ্য'} — মূল্য: ৳${p.price || 0} | অফার শপ`;
             if (navigator.share) {
                 navigator.share({
                     title: p.title || 'অফার শপ',
                     text: shareText,
-                    url: window.location.href
+                    url: shareUrl
                 }).catch(() => {});
             } else if (navigator.clipboard) {
-                navigator.clipboard.writeText(shareText).then(() => {
-                    showToast('পণ্যের তথ্য কপি করা হয়েছে!');
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    showToast('পণ্যের লিংক কপি করা হয়েছে!');
                 });
+            } else {
+                const tempInput = document.createElement('input');
+                tempInput.value = shareUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast('পণ্যের লিংক কপি করা হয়েছে!');
+            }
+        }
+
+        function shareActiveProduct() {
+            if (activeProductId) {
+                shareProductById(activeProductId);
+            }
+        }
+
+        function openSharedProductIfPresent() {
+            if (!pendingSharedProductId) return;
+            const target = allProductsCache[pendingSharedProductId];
+            if (target) {
+                const idToOpen = pendingSharedProductId;
+                pendingSharedProductId = null;
+                openProduct(idToOpen);
             }
         }
 
@@ -1531,7 +1609,7 @@
             return typeof rawImg === 'string' ? rawImg.trim() : '';
         }
 
-        function renderCategoryVisual(cat, sizeClasses = 'w-12 h-12 rounded-2xl', iconClass = 'text-lg') {
+        function renderCategoryVisual(cat, sizeClasses = 'w-14 h-14 rounded-2xl', iconClass = 'text-lg') {
             const catImg = getCategoryImage(cat);
             if (catImg) {
                 return `
@@ -1578,13 +1656,13 @@
                 
                 s.forEach((c) => {
                     const cat = c.val();
-                    const visualHome = renderCategoryVisual(cat, 'w-12 h-12 rounded-2xl', 'text-lg');
+                    const visualHome = renderCategoryVisual(cat, 'w-14 h-14 rounded-2xl', 'text-lg');
                     const visualGrid = renderCategoryVisual(cat, 'w-14 h-14 rounded-2xl', 'text-xl');
 
                     homeList.innerHTML += `
                         <div onclick="filterByCategory('${cat.name}')" class="flex-shrink-0 flex flex-col items-center gap-1.5 cursor-pointer w-16 group">
                             ${visualHome}
-                            <span class="text-[10px] font-medium text-gray-300 group-hover:text-white leading-tight break-words w-full text-center">${cat.name}</span>
+                            <span class="text-[11px] font-medium text-gray-200 group-hover:text-white leading-tight break-words w-full text-center">${cat.name}</span>
                         </div>`;
                     
                     gridList.innerHTML += `
@@ -1630,6 +1708,8 @@
                     ids.push(id);
                 });
                 allProductIdsOrdered = ids.reverse();
+                updateRecentBadge();
+                openSharedProductIfPresent();
                 if (!isCategoryFiltered) {
                     renderHomeProductsFromCache();
                 }
@@ -1673,33 +1753,38 @@
             const isSaved = wishlist.includes(id);
             
             const badgeHTML = disc > 0
-                ? `<div class="absolute top-1.5 left-1.5 z-10 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow">-${disc}%</div>`
-                : `<div class="absolute top-1.5 left-1.5 z-10 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow">HOT</div>`;
+                ? `<div class="absolute top-1.5 left-1.5 z-10 bg-rose-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full shadow">-${disc}%</div>`
+                : `<div class="absolute top-1.5 left-1.5 z-10 bg-rose-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full shadow">HOT</div>`;
 
             const wishBtnHTML = `
-                <button type="button" onclick="event.stopPropagation(); toggleWishlist('${id}')" title="সেভ করুন" class="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-black/65 backdrop-blur-sm border border-white/10 flex items-center justify-center ${isSaved ? 'text-rose-500' : 'text-gray-300 hover:text-rose-400'} active:scale-90 transition">
-                    <i class="fa fa-heart text-[9.5px]"></i>
+                <button type="button" onclick="event.stopPropagation(); toggleWishlist('${id}')" title="সেভ করুন" class="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-black/70 border border-white/10 flex items-center justify-center ${isSaved ? 'text-rose-500' : 'text-gray-300 hover:text-rose-400'} active:scale-90 transition">
+                    <i class="fa fa-heart text-[10px]"></i>
                 </button>`;
 
-            const oldPriceHTML = p.oldPrice ? `<span class="text-[8.5px] sm:text-[9.5px] text-gray-500 line-through leading-none">৳${p.oldPrice}</span>` : '';
+            const oldPriceHTML = p.oldPrice ? `<span class="text-[10px] text-gray-500 line-through leading-none">৳${p.oldPrice}</span>` : '';
             return `
             <div class="group glass-card rounded-2xl shadow-lg border border-neutral-800/90 hover:border-blue-500/50 transition-all duration-300 animate-slide-up flex flex-col relative">
                 ${badgeHTML}
                 ${wishBtnHTML}
-                <div onclick="openProduct('${id}')" class="w-full bg-neutral-800/60 flex items-center justify-center overflow-hidden rounded-t-2xl cursor-pointer">
+                <div onclick="openProduct('${id}')" class="w-full bg-neutral-900 flex items-center justify-center overflow-hidden rounded-t-2xl cursor-pointer">
                     <img src="${mainImg}" alt="${p.title || 'Product'}" class="w-full h-auto max-h-40 object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
                 <div onclick="openProduct('${id}')" class="px-2 pt-2 pb-1 cursor-pointer">
-                    <p class="text-[10px] sm:text-xs text-gray-100 font-semibold leading-snug break-words line-clamp-2 group-hover:text-blue-400 transition-colors">${p.title || ''}</p>
+                    <p class="text-[11px] text-gray-100 font-semibold leading-snug break-words line-clamp-2 group-hover:text-blue-400 transition-colors">${p.title || ''}</p>
                 </div>
                 <div class="px-2 pb-2 pt-1.5 flex items-end justify-between border-t border-neutral-800/80 gap-1">
                     <div class="flex flex-col gap-0.5">
                         <span class="text-blue-400 font-extrabold text-xs leading-none">৳${p.price || 0}</span>
                         ${oldPriceHTML}
                     </div>
-                    <button onclick="addToCart('${id}')" title="কার্ট-এ যোগ করুন" class="w-6 h-6 bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white rounded-lg flex items-center justify-center transition-colors active:scale-95 flex-shrink-0 border border-blue-500/20">
-                        <i class="fa fa-cart-plus text-[10px]"></i>
-                    </button>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                        <button type="button" onclick="event.stopPropagation(); shareProductById('${id}')" title="লিংক শেয়ার করুন" class="w-6 h-6 bg-neutral-800 text-gray-300 hover:text-blue-400 rounded-lg flex items-center justify-center transition-colors active:scale-95 border border-neutral-700/70">
+                            <i class="fa fa-link text-[9.5px]"></i>
+                        </button>
+                        <button onclick="addToCart('${id}')" title="কার্ট-এ যোগ করুন" class="w-6 h-6 bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white rounded-lg flex items-center justify-center transition-colors active:scale-95 border border-blue-500/25">
+                            <i class="fa fa-cart-plus text-[10px]"></i>
+                        </button>
+                    </div>
                 </div>
             </div>`;
         }
@@ -1710,6 +1795,7 @@
             if (!p) return;
             activeProductId = id;
             currentZoomIndex = 0;
+            recordRecentlyViewed(id);
             syncModalWishlistButton(id);
             history.pushState({ modal: 'product' }, '');
             
@@ -2084,6 +2170,7 @@
             loadProducts();
             updateCartBadge();
             updateWishlistBadge();
+            updateRecentBadge();
             showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             
             // Set initial history state
