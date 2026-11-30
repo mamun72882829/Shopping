@@ -857,9 +857,18 @@
             const container = document.getElementById('product-container');
             container.innerHTML = '';
             const sortedIds = getSortedIds(idsArray, productsData);
+            const fragment = document.createDocumentFragment();
             sortedIds.forEach(id => {
-                container.innerHTML += renderProductCard(id);
+                const html = renderProductCard(id);
+                if (html) {
+                    const temp = document.createElement('div');
+                    temp.innerHTML = html.trim();
+                    if (temp.firstElementChild) {
+                        fragment.appendChild(temp.firstElementChild);
+                    }
+                }
             });
+            container.appendChild(fragment);
         }
 
         function applySortOnCurrentView() {
