@@ -36,17 +36,10 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         
-        .animate-slide-up { animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
-        @keyframes slideUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animate-slide-up { animation: slideUp 0.22s ease-out; }
+        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-        @keyframes subtlePulseGlow {
-            0%, 100% { box-shadow: 0 4px 16px -2px rgba(59, 130, 246, 0.16); }
-            50% { box-shadow: 0 6px 22px -2px rgba(59, 130, 246, 0.28); }
-        }
-        .promo-glow { animation: subtlePulseGlow 3.5s ease-in-out infinite; }
-        
-        @keyframes scrollNotice { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
-        .animate-notice { display: inline-block; animation: scrollNotice 18s linear infinite; }
+        .promo-glow { box-shadow: 0 4px 16px -2px rgba(59, 130, 246, 0.16); }
 
         /* Banner Notice Animation */
         @keyframes bannerNotice {
@@ -81,14 +74,6 @@
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[300] flex flex-col gap-2 pointer-events-none w-11/12 max-w-sm"></div>
 
-    <!-- Sticky Announcement Notice Bar -->
-    <div id="noticeContainer" class="bg-gradient-to-r from-blue-950 via-indigo-950 to-blue-950 text-white text-[11px] py-1.5 px-3 flex items-center gap-2 border-b border-blue-800/40 hidden">
-        <span class="bg-blue-600 text-[9px] font-extrabold px-2 py-0.5 rounded uppercase flex-shrink-0">নোটিশ</span>
-        <div class="overflow-hidden whitespace-nowrap w-full">
-            <p id="noticeText" class="inline-block animate-notice"></p>
-        </div>
-    </div>
-
     <!-- Hidden Input Elements for Image Upload -->
     <input type="file" id="imageSearchInputGallery" accept="image/*" class="hidden" onchange="handleImageSearchSelect(event)">
     <input type="file" id="imageSearchInputCamera" accept="image/*" capture="environment" class="hidden" onchange="handleImageSearchSelect(event)">
@@ -121,9 +106,8 @@
     </div>
 
     <!-- Clean Side Search Bar + 2 Spacious Quick Icons Header -->
-    <div class="bg-[#111218]/95 backdrop-blur-lg px-3 py-2 sticky top-0 z-50 border-b border-neutral-800/90 shadow-md">
+    <div class="bg-[#111218] px-3 py-2 sticky top-0 z-50 border-b border-neutral-800/90 shadow-md">
         <div class="flex items-center gap-2">
-            <!-- Side Search Bar (Takes ~72% width so right icons have clean breathing room) -->
             <div class="flex items-center gap-1.5 bg-neutral-900 px-2.5 py-1.5 rounded-xl flex-1 border border-neutral-800 focus-within:border-blue-500/70 transition">
                 <i class="fa fa-search text-blue-400 text-xs"></i>
                 <input type="text" id="searchInput" oninput="toggleClearSearchBtn()" onkeydown="if(event.key==='Enter'){searchProducts();}" placeholder="পণ্য খুঁজুন..." class="bg-transparent outline-none w-full text-xs text-white placeholder-gray-500 min-w-0">
@@ -139,13 +123,11 @@
                 খুঁজুন
             </button>
 
-            <!-- Wishlist Shortcut Icon -->
-            <button onclick="showPage('home', document.querySelectorAll('.nav-btn')[0], false); filterQuickCollection('wishlist');" title="সেভ করা পণ্য" class="relative w-8 h-8 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-rose-400 flex items-center justify-center border border-neutral-800 active:scale-95 transition flex-shrink-0">
+            <button onclick="showPage('home', document.querySelectorAll('.nav-btn')[0], false, true); filterQuickCollection('wishlist');" title="সেভ করা পণ্য" class="relative w-8 h-8 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-rose-400 flex items-center justify-center border border-neutral-800 active:scale-95 transition flex-shrink-0">
                 <i class="fa fa-heart text-xs"></i>
                 <span id="headerWishlistDot" class="hidden absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500"></span>
             </button>
 
-            <!-- Cart Shortcut Icon -->
             <button onclick="openCartModal()" title="শপিং কার্ট" class="relative w-8 h-8 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-blue-400 flex items-center justify-center border border-neutral-800 active:scale-95 transition flex-shrink-0">
                 <i class="fa fa-shopping-cart text-xs"></i>
                 <span id="cartBadge" class="absolute -top-1 -right-1 bg-rose-600 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
@@ -153,7 +135,7 @@
         </div>
     </div>
 
-    <!-- Home Page (Clean Order: Premium Offer Banner -> Categories -> Filter Pills -> Products Grid) -->
+    <!-- Home Page -->
     <div id="home" class="page active">
         <!-- 1. Top Premium Offer Banner -->
         <div class="px-3 pt-2.5 pb-1">
@@ -208,10 +190,7 @@
         <div class="px-3 pb-6">
             <div class="flex justify-between items-center mb-2.5 gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                    <span class="relative flex h-2 w-2 flex-shrink-0">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-                    </span>
+                    <span class="w-2 h-2 rounded-full bg-rose-500 flex-shrink-0"></span>
                     <h3 id="product-title-label" class="font-bold text-white text-xs sm:text-sm truncate">Flash Sale</h3>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
@@ -248,7 +227,7 @@
                         <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md border border-blue-400/30">
                             <i class="fa fa-headset text-base"></i>
                         </div>
-                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-neutral-900 rounded-full animate-pulse"></span>
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-neutral-900 rounded-full"></span>
                     </div>
                     <div>
                         <div class="flex items-center gap-1.5">
@@ -288,7 +267,7 @@
             </div>
         </div>
 
-        <div class="flex-shrink-0 bg-neutral-900/90 backdrop-blur-md p-1 rounded-2xl border border-neutral-800 shadow-xl relative mb-3">
+        <div class="flex-shrink-0 bg-neutral-900 p-1 rounded-2xl border border-neutral-800 shadow-xl relative mb-3">
             <form onsubmit="sendMessage(event)" class="flex items-center gap-1.5">
                 <input id="msgBody" required placeholder="এখানে বার্তা লিখুন..." class="flex-1 bg-neutral-800/80 text-white placeholder-gray-500 border border-neutral-700/50 px-3.5 py-2.5 rounded-xl outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-xs transition">
                 <button type="submit" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white p-2.5 rounded-xl text-xs font-bold active:scale-95 transition flex items-center justify-center w-10 h-10 shadow-md shadow-blue-600/30 group">
@@ -364,15 +343,12 @@
                 </div>
             </div>
             
-            <!-- Main Display Image (Click to Zoom Lightbox) -->
             <div id="modalImageContainer" onclick="triggerZoomFromModal()" class="h-64 bg-neutral-800 rounded-2xl mb-3 overflow-hidden flex items-center justify-center p-2 border border-neutral-700/50 relative cursor-pointer group">
-                <!-- Image injected via JS -->
                 <span class="absolute bottom-2 right-2 bg-black/70 text-gray-200 text-[9px] px-2 py-0.5 rounded-full border border-white/10 pointer-events-none">
                     <i class="fa fa-search-plus mr-0.5 text-blue-400"></i> জুম করুন
                 </span>
             </div>
             
-            <!-- Gallery Thumbnails -->
             <div id="modalThumbnailContainer" class="flex gap-2 overflow-x-auto no-scrollbar mb-4 py-1"></div>
 
             <div class="mb-4 flex items-center justify-between flex-wrap gap-2">
@@ -394,9 +370,8 @@
         </div>
     </div>
 
-    <!-- Image Zoom / Lightbox Modal (Gesture & Touch Zooming) -->
+    <!-- Image Zoom / Lightbox Modal -->
     <div id="zoomModal" class="fixed inset-0 bg-black/95 z-[250] hidden flex-col justify-between p-4 transition-all duration-300">
-        <!-- Top Bar -->
         <div class="flex justify-between items-center text-white z-10 pt-2">
             <span id="zoomImageCounter" class="text-xs font-bold bg-neutral-800 px-3 py-1 rounded-full border border-neutral-700/80">1 / 1</span>
             <button onclick="closeZoomModal()" class="bg-neutral-800/80 hover:bg-neutral-700 text-white w-9 h-9 rounded-full flex items-center justify-center border border-neutral-700 text-base active:scale-90 transition">
@@ -404,11 +379,9 @@
             </button>
         </div>
 
-        <!-- Touch Zoom Image View Container -->
         <div id="zoomTouchArea" class="relative flex-1 flex items-center justify-center overflow-hidden my-auto py-2 zoom-container">
             <img id="modalZoomImg" src="" decoding="async" class="max-h-[80vh] max-w-full object-contain zoom-img select-none" alt="Zoomed View">
             
-            <!-- Navigation Buttons -->
             <button id="prevImgBtn" onclick="changeZoomImg(-1)" class="absolute left-2 bg-neutral-900/80 hover:bg-blue-600 text-white w-9 h-9 rounded-full border border-neutral-700 flex items-center justify-center text-xs active:scale-90 transition shadow-lg z-20">
                 <i class="fa fa-chevron-left"></i>
             </button>
@@ -535,8 +508,8 @@
     </div>
 
     <!-- Bottom Navigation -->
-    <div class="fixed bottom-0 w-full bg-[#101116]/95 backdrop-blur-lg flex justify-around py-2 border-t border-neutral-800/90 shadow-[0_-6px_18px_-4px_rgba(0,0,0,0.65)] z-50">
-        <button onclick="showPage('home', this)" class="nav-btn nav-active flex flex-col items-center gap-0.5"><i class="fa fa-home text-sm"></i><span class="text-[9.5px] font-medium">Home</span></button>
+    <div class="fixed bottom-0 w-full bg-[#101116] flex justify-around py-2 border-t border-neutral-800/90 shadow-[0_-6px_18px_-4px_rgba(0,0,0,0.65)] z-50">
+        <button onclick="showPage('home', this, true, true)" class="nav-btn nav-active flex flex-col items-center gap-0.5"><i class="fa fa-home text-sm"></i><span class="text-[9.5px] font-medium">Home</span></button>
         <button onclick="showPage('categories', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-th-large text-sm"></i><span class="text-[9.5px] font-medium">Categories</span></button>
         <button onclick="showPage('orders', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-truck text-sm"></i><span class="text-[9.5px] font-medium">Orders</span></button>
         <button onclick="showPage('messages', this)" class="nav-btn text-gray-500 flex flex-col items-center gap-0.5"><i class="fa fa-comment-dots text-sm"></i><span class="text-[9.5px] font-medium">Message</span></button>
@@ -562,6 +535,8 @@
         const db = firebase.database();
 
         const SHARE_WORKER_URL = "https://offershop-share.drby6990.workers.dev";
+        const PRODUCTS_CACHE_KEY = "offershop_products_cache_v1";
+        const CATEGORIES_CACHE_KEY = "offershop_categories_cache_v1";
 
         let productsData = {};
         let currentDisplayedIds = [];
@@ -581,9 +556,16 @@
         let singleOrderQty = 1;
         let isCartCheckoutMode = false;
 
+        /* Active Firebase listener references */
+        let messagesListenerRef = null;
+        let messagesListenerCb = null;
+        let ordersListenerRef = null;
+        let ordersListenerCb = null;
+
         /* Image Gallery & Zoom State Variables */
         let currentZoomImages = [];
         let currentZoomIndex = 0;
+        let touchZoomInitialized = false;
 
         /* Touch & Pinch Gesture Variables */
         let scale = 1;
@@ -635,7 +617,7 @@
         }
 
         /* Navigation Page Handler */
-        function showPage(pageId, btnElement = null, pushHistory = true) {
+        function showPage(pageId, btnElement = null, pushHistory = true, resetHomeFeed = false) {
             document.querySelectorAll('.page').forEach(p => {
                 p.classList.remove('active');
                 p.style.display = 'none';
@@ -669,8 +651,13 @@
             }
 
             if (pageId === 'home') {
-                resetHomeProducts();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (resetHomeFeed || allProductIdsOrdered.length > 0) {
+                    resetHomeProducts();
+                }
+                startCategoryAutoScroll();
+                window.scrollTo({ top: 0, behavior: 'auto' });
+            } else {
+                stopCategoryAutoScroll();
             }
             if (pageId === 'messages') loadMyMessages();
             if (pageId === 'orders') loadMyOrders();
@@ -687,9 +674,22 @@
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 2500);
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 2200);
+        }
+
+        /* --- Skeleton Loader for First Load --- */
+        function renderSkeletonProducts(count = 6) {
+            const container = document.getElementById('product-container');
+            if (!container) return;
+            container.innerHTML = Array.from({ length: count }, () => `
+                <div class="glass-card rounded-2xl border border-neutral-800/80 p-2">
+                    <div class="w-full h-24 bg-neutral-800/80 rounded-xl mb-2"></div>
+                    <div class="h-3 bg-neutral-800/80 rounded w-3/4 mb-1.5"></div>
+                    <div class="h-3 bg-neutral-800/80 rounded w-1/2"></div>
+                </div>
+            `).join('');
         }
 
         /* --- Recently Viewed Helpers --- */
@@ -888,20 +888,10 @@
         function renderProductGridList(idsArray) {
             currentDisplayedIds = [...idsArray];
             const container = document.getElementById('product-container');
-            container.innerHTML = '';
+            if (!container) return;
             const sortedIds = getSortedIds(idsArray, productsData);
-            const fragment = document.createDocumentFragment();
-            sortedIds.forEach(id => {
-                const html = renderProductCard(id);
-                if (html) {
-                    const temp = document.createElement('div');
-                    temp.innerHTML = html.trim();
-                    if (temp.firstElementChild) {
-                        fragment.appendChild(temp.firstElementChild);
-                    }
-                }
-            });
-            container.appendChild(fragment);
+            const cardsHTML = sortedIds.map(id => renderProductCard(id)).filter(Boolean).join('');
+            container.innerHTML = cardsHTML;
         }
 
         function applySortOnCurrentView() {
@@ -962,52 +952,47 @@
             loadingModal.classList.remove('hidden');
             loadingModal.classList.add('flex');
 
+            let userImgUrl = null;
             try {
                 const model = await loadAIModel();
 
-                // 1. Convert user image to HTML Image Element
-                const userImgUrl = URL.createObjectURL(file);
+                userImgUrl = URL.createObjectURL(file);
                 const userImg = await loadImageElement(userImgUrl);
 
-                // Extract features for target user image
                 const userActivation = model.infer(userImg, true);
                 const userVector = await userActivation.data();
                 userActivation.dispose();
 
-                // 2. Fetch products and calculate similarity score
                 const snapshot = await db.ref('products').once('value');
                 const scoredProducts = [];
-
-                const matchPromises = [];
+                const entries = [];
                 snapshot.forEach((child) => {
                     const p = child.val();
                     const id = child.key;
-                    p.id = id;
+                    if (p) {
+                        p.id = id;
+                        entries.push({ id, p });
+                    }
+                });
 
-                    const primaryImgUrl = getPrimaryImage(p);
-                    
-                    const matchPromise = loadImageElement(primaryImgUrl)
-                        .then(async (prodImg) => {
+                const batchSize = 3;
+                for (let i = 0; i < entries.length; i += batchSize) {
+                    const batch = entries.slice(i, i + batchSize);
+                    await Promise.all(batch.map(async ({ p }) => {
+                        const primaryImgUrl = getPrimaryImage(p);
+                        try {
+                            const prodImg = await loadImageElement(primaryImgUrl);
                             const prodActivation = model.infer(prodImg, true);
                             const prodVector = await prodActivation.data();
                             prodActivation.dispose();
-
                             const score = cosineSimilarity(userVector, prodVector);
-                            scoredProducts.push({ product: p, score: score });
-                        })
-                        .catch(() => {
-                            // If cross-origin or broken image fails, skip or assign 0
-                        });
+                            scoredProducts.push({ product: p, score });
+                        } catch (_) {}
+                    }));
+                }
 
-                    matchPromises.push(matchPromise);
-                });
-
-                await Promise.all(matchPromises);
-
-                // Sort by highest similarity
                 scoredProducts.sort((a, b) => b.score - a.score);
 
-                // Render Results
                 isCategoryFiltered = true;
                 showPage('home', document.querySelectorAll('.nav-btn')[0], false);
                 document.getElementById('product-title-label').innerText = "ছবি দিয়ে খোঁজার ফলাফল (Image Search Results)";
@@ -1019,7 +1004,6 @@
                 let foundMatchCount = 0;
                 const matchedIds = [];
                 scoredProducts.forEach(item => {
-                    // Show items with similarity > 0.35 threshold
                     if (item.score > 0.35) {
                         const p = item.product;
                         productsData[p.id] = p;
@@ -1044,6 +1028,7 @@
                 console.error("Image search failed:", error);
                 showToast('ছবি বিশ্লেষণে ত্রুটি ঘটেছে! আবার চেষ্টা করুন।', 'error');
             } finally {
+                if (userImgUrl) URL.revokeObjectURL(userImgUrl);
                 loadingModal.classList.add('hidden');
                 loadingModal.classList.remove('flex');
                 event.target.value = '';
@@ -1063,16 +1048,17 @@
         }
 
         function initNaturalTouchZoom() {
+            if (touchZoomInitialized) return;
             const area = document.getElementById('zoomTouchArea');
             const imgEl = document.getElementById('modalZoomImg');
             if (!area || !imgEl) return;
+            touchZoomInitialized = true;
 
             area.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     const currentTime = new Date().getTime();
                     const tapLength = currentTime - lastTapTime;
                     
-                    // Double Tap gesture detection
                     if (tapLength < 300 && tapLength > 0) {
                         e.preventDefault();
                         if (scale > 1) {
@@ -1172,8 +1158,9 @@
         }
 
         function triggerZoomFromModal() {
-            if (activeProductId && productsData[activeProductId]) {
-                const images = getProductImages(productsData[activeProductId]);
+            if (activeProductId && (productsData[activeProductId] || allProductsCache[activeProductId])) {
+                const p = productsData[activeProductId] || allProductsCache[activeProductId];
+                const images = getProductImages(p);
                 openZoomModal(images, currentZoomIndex);
             }
         }
@@ -1193,17 +1180,13 @@
 
         function getProductImages(p) {
             let imgList = [];
-            
             if (p.images && Array.isArray(p.images) && p.images.length > 0) {
                 imgList = p.images.map(url => typeof url === 'string' ? url.trim() : '').filter(Boolean);
-            } 
-            else if (p.images && typeof p.images === 'string') {
+            } else if (p.images && typeof p.images === 'string') {
                 imgList = p.images.split(',').map(url => url.trim()).filter(Boolean);
-            }
-            else if (p.image && typeof p.image === 'string') {
+            } else if (p.image && typeof p.image === 'string') {
                 imgList = p.image.split(',').map(url => url.trim()).filter(Boolean);
             }
-
             return imgList.length > 0 ? imgList : ['https://via.placeholder.com/300?text=No+Image'];
         }
 
@@ -1349,17 +1332,12 @@
 
         function updateDeliveryCharge() {
             const district = document.getElementById('custDistrict').value;
-            let deliveryFee = 150;
-            if (district === 'Dhaka') {
-                deliveryFee = 100;
-            }
-            
+            let deliveryFee = district === 'Dhaka' ? 100 : 150;
             document.getElementById('orderDeliveryCharge').innerText = '৳' + deliveryFee;
-            const finalTotal = currentBasePrice + deliveryFee;
-            document.getElementById('orderTotalPrice').innerText = '৳' + finalTotal;
+            document.getElementById('orderTotalPrice').innerText = '৳' + (currentBasePrice + deliveryFee);
         }
 
-        /* --- Category Auto-Scroll --- */
+        /* --- Smooth Category Auto-Scroll (First-like smooth scrollLeft update) --- */
         let categoryAutoScrollTimer = null;
         let categoryPauseTimeout = null;
 
@@ -1367,14 +1345,15 @@
             stopCategoryAutoScroll();
             categoryAutoScrollTimer = setInterval(() => {
                 const list = document.getElementById('home-category-list');
-                if (!list || list.offsetParent === null) return;
-                
+                if (!list || activePageId !== 'home' || list.offsetParent === null) return;
+                if (list.scrollWidth <= list.clientWidth + 1) return;
+
                 if (Math.ceil(list.scrollLeft + list.clientWidth) >= list.scrollWidth - 1) {
                     list.scrollLeft = 0;
                 } else {
                     list.scrollLeft += 1;
                 }
-            }, 25);
+            }, 30);
         }
 
         function stopCategoryAutoScroll() {
@@ -1389,7 +1368,7 @@
             if (categoryPauseTimeout) clearTimeout(categoryPauseTimeout);
             categoryPauseTimeout = setTimeout(() => {
                 startCategoryAutoScroll();
-            }, 2000);
+            }, 2200);
         }
 
         function initCategoryAutoScroll() {
@@ -1412,12 +1391,6 @@
                     if (data.whatsapp) {
                         const waBtn = document.getElementById('whatsappLink');
                         if (waBtn) waBtn.href = `https://wa.me/${data.whatsapp}`;
-                    }
-                    if (data.notice && data.notice.trim() !== '') {
-                        document.getElementById('noticeContainer').classList.remove('hidden');
-                        document.getElementById('noticeText').innerText = data.notice;
-                    } else {
-                        document.getElementById('noticeContainer').classList.add('hidden');
                     }
                     if (data.heroTitle) {
                         document.getElementById('heroTitleDisplay').innerHTML = data.heroTitle;
@@ -1459,11 +1432,8 @@
         function openAuthModal(isForOrder = false) {
             history.pushState({ modal: 'auth' }, '');
             const notice = document.getElementById('authNotice');
-            if (isForOrder) {
-                notice.classList.remove('hidden');
-            } else {
-                notice.classList.add('hidden');
-            }
+            if (isForOrder) notice.classList.remove('hidden');
+            else notice.classList.add('hidden');
             document.getElementById('authModal').classList.remove('hidden');
             document.getElementById('authModal').classList.add('flex');
         }
@@ -1664,14 +1634,46 @@
             const catImg = getCategoryImage(cat);
             if (catImg) {
                 return `
-                    <div class="${sizeClasses} bg-neutral-900 group-hover:border-blue-500/50 shadow-sm flex items-center justify-center border border-neutral-800 transition-all active:scale-95 overflow-hidden flex-shrink-0">
-                        <img src="${catImg}" alt="${cat.name || 'Category'}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.parentElement.innerHTML='<i class=\\'fa ${cat.icon || 'fa-tag'} text-blue-400 ${iconClass}\\'></i>'">
+                    <div class="${sizeClasses} bg-neutral-900 shadow-sm flex items-center justify-center border border-neutral-800 overflow-hidden flex-shrink-0">
+                        <img src="${catImg}" alt="${cat.name || 'Category'}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i class=\\'fa ${cat.icon || 'fa-tag'} text-blue-400 ${iconClass}\\'></i>'">
                     </div>`;
             }
             return `
-                <div class="${sizeClasses} bg-neutral-900 group-hover:bg-blue-600/20 group-hover:border-blue-500/50 shadow-sm flex items-center justify-center border border-neutral-800 transition-all active:scale-95 flex-shrink-0">
-                    <i class="fa ${cat.icon || 'fa-tag'} text-blue-400 group-hover:text-blue-300 ${iconClass}"></i>
+                <div class="${sizeClasses} bg-neutral-900 shadow-sm flex items-center justify-center border border-neutral-800 flex-shrink-0">
+                    <i class="fa ${cat.icon || 'fa-tag'} text-blue-400 ${iconClass}"></i>
                 </div>`;
+        }
+
+        function renderCategoriesList(categoriesArr) {
+            const homeList = document.getElementById('home-category-list');
+            const gridList = document.getElementById('all-category-grid');
+            if (!homeList || !gridList) return;
+
+            let homeHTML = '';
+            let gridHTML = '';
+
+            categoriesArr.forEach((cat) => {
+                if (!cat || !cat.name) return;
+                const safeName = String(cat.name).replace(/'/g, "\\'");
+                const visualHome = renderCategoryVisual(cat, 'w-14 h-14 rounded-2xl', 'text-lg');
+                const visualGrid = renderCategoryVisual(cat, 'w-14 h-14 rounded-2xl', 'text-xl');
+
+                homeHTML += `
+                    <div onclick="filterByCategory('${safeName}')" class="flex-shrink-0 flex flex-col items-center gap-1.5 cursor-pointer w-16 group">
+                        ${visualHome}
+                        <span class="text-[11px] font-medium text-gray-200 group-hover:text-white leading-tight break-words w-full text-center">${cat.name}</span>
+                    </div>`;
+                
+                gridHTML += `
+                    <div onclick="filterByCategory('${safeName}')" class="bg-neutral-900/90 hover:bg-neutral-800 p-2.5 rounded-2xl border border-neutral-800/80 hover:border-blue-500/50 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer text-center group">
+                        ${visualGrid}
+                        <span class="font-bold text-[10px] sm:text-xs text-gray-200 leading-tight break-words w-full">${cat.name}</span>
+                    </div>`;
+            });
+
+            homeList.innerHTML = homeHTML;
+            gridList.innerHTML = gridHTML;
+            initCategoryAutoScroll();
         }
 
         function searchProducts() {
@@ -1681,49 +1683,36 @@
             isCategoryFiltered = true;
             showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             document.getElementById('product-title-label').innerText = "Search Result: " + query;
-            db.ref('products').once('value', (snapshot) => {
-                productsData = {};
-                const matched = [];
-                snapshot.forEach((child) => {
-                    const p = child.val();
-                    const id = child.key;
-                    p.id = id;
-                    productsData[id] = p;
-                    if(p.title && p.title.toLowerCase().includes(query)) {
-                        matched.push(id);
-                    }
-                });
-                matched.reverse();
-                renderProductGridList(matched);
+
+            productsData = { ...allProductsCache };
+            const matched = allProductIdsOrdered.filter(id => {
+                const p = allProductsCache[id];
+                return p && p.title && p.title.toLowerCase().includes(query);
             });
+            renderProductGridList(matched);
         }
 
         function loadCategories() {
+            try {
+                const cachedCats = JSON.parse(localStorage.getItem(CATEGORIES_CACHE_KEY) || 'null');
+                if (Array.isArray(cachedCats) && cachedCats.length > 0) {
+                    renderCategoriesList(cachedCats);
+                }
+            } catch (_) {}
+
             db.ref('categories').on('value', (s) => {
-                const homeList = document.getElementById('home-category-list');
-                const gridList = document.getElementById('all-category-grid');
-                homeList.innerHTML = ''; 
-                gridList.innerHTML = '';
-                
+                const cats = [];
                 s.forEach((c) => {
-                    const cat = c.val();
-                    const visualHome = renderCategoryVisual(cat, 'w-14 h-14 rounded-2xl', 'text-lg');
-                    const visualGrid = renderCategoryVisual(cat, 'w-14 h-14 rounded-2xl', 'text-xl');
-
-                    homeList.innerHTML += `
-                        <div onclick="filterByCategory('${cat.name}')" class="flex-shrink-0 flex flex-col items-center gap-1.5 cursor-pointer w-16 group">
-                            ${visualHome}
-                            <span class="text-[11px] font-medium text-gray-200 group-hover:text-white leading-tight break-words w-full text-center">${cat.name}</span>
-                        </div>`;
-                    
-                    gridList.innerHTML += `
-                        <div onclick="filterByCategory('${cat.name}')" class="bg-neutral-900/90 hover:bg-neutral-800 p-2.5 rounded-2xl border border-neutral-800/80 hover:border-blue-500/50 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer text-center group">
-                            ${visualGrid}
-                            <span class="font-bold text-[10px] sm:text-xs text-gray-200 leading-tight break-words w-full">${cat.name}</span>
-                        </div>`;
+                    const val = c.val();
+                    if (val) cats.push(val);
                 });
-
-                initCategoryAutoScroll();
+                const serialized = JSON.stringify(cats);
+                if (serialized !== localStorage.getItem(CATEGORIES_CACHE_KEY)) {
+                    renderCategoriesList(cats);
+                    try { localStorage.setItem(CATEGORIES_CACHE_KEY, serialized); } catch (_) {}
+                } else if (!document.getElementById('home-category-list').children.length) {
+                    renderCategoriesList(cats);
+                }
             });
         }
 
@@ -1742,23 +1731,59 @@
             if (allProductIdsOrdered.length > 0) {
                 renderHomeProductsFromCache();
             } else {
-                loadProducts();
+                renderSkeletonProducts(6);
             }
         }
 
         function loadProducts() {
             document.getElementById('product-title-label').innerText = "Flash Sale";
+
+            let hasRenderedFromCache = false;
+            let cachedSerialized = null;
+            try {
+                cachedSerialized = localStorage.getItem(PRODUCTS_CACHE_KEY);
+                if (cachedSerialized) {
+                    const cached = JSON.parse(cachedSerialized);
+                    if (cached && cached.data && Array.isArray(cached.order) && cached.order.length > 0) {
+                        allProductsCache = cached.data;
+                        allProductIdsOrdered = cached.order;
+                        hasRenderedFromCache = true;
+                        updateRecentBadge();
+                        openSharedProductIfPresent();
+                        renderHomeProductsFromCache();
+                    }
+                }
+            } catch (_) {}
+
+            if (!hasRenderedFromCache) {
+                renderSkeletonProducts(6);
+            }
+
             db.ref('products').on('value', (s) => {
-                allProductsCache = {};
+                const freshCache = {};
                 const ids = [];
                 s.forEach((c) => { 
                     const p = c.val();
                     const id = c.key;
-                    p.id = id;
-                    allProductsCache[id] = p;
-                    ids.push(id);
+                    if (p) {
+                        p.id = id;
+                        freshCache[id] = p;
+                        ids.push(id);
+                    }
                 });
-                allProductIdsOrdered = ids.reverse();
+                const reversedIds = ids.reverse();
+                const nextSerialized = JSON.stringify({ data: freshCache, order: reversedIds });
+
+                if (nextSerialized === cachedSerialized && hasRenderedFromCache) {
+                    return;
+                }
+
+                cachedSerialized = nextSerialized;
+                allProductsCache = freshCache;
+                allProductIdsOrdered = reversedIds;
+
+                try { localStorage.setItem(PRODUCTS_CACHE_KEY, nextSerialized); } catch (_) {}
+
                 updateRecentBadge();
                 openSharedProductIfPresent();
                 if (!isCategoryFiltered) {
@@ -1772,19 +1797,9 @@
             setActiveQuickPill('pill-all');
             showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             document.getElementById('product-title-label').innerText = "Category: " + name;
-            db.ref('products').orderByChild('category').equalTo(name).once('value', (s) => {
-                productsData = {};
-                const ids = [];
-                s.forEach((c) => { 
-                    const p = c.val();
-                    const id = c.key;
-                    p.id = id;
-                    productsData[id] = p;
-                    ids.push(id);
-                });
-                ids.reverse();
-                renderProductGridList(ids);
-            });
+            productsData = { ...allProductsCache };
+            const ids = allProductIdsOrdered.filter(id => allProductsCache[id]?.category === name);
+            renderProductGridList(ids);
         }
 
         function getDiscountPercent(price, oldPrice) {
@@ -1814,14 +1829,14 @@
 
             const oldPriceHTML = p.oldPrice ? `<span class="text-[10px] text-gray-500 line-through leading-none">৳${p.oldPrice}</span>` : '';
             return `
-            <div class="group glass-card rounded-2xl shadow-lg border border-neutral-800/90 hover:border-blue-500/50 transition-all duration-300 animate-slide-up flex flex-col relative">
+            <div class="glass-card rounded-2xl shadow-md border border-neutral-800/90 hover:border-blue-500/50 transition-colors duration-200 flex flex-col relative">
                 ${badgeHTML}
                 ${wishBtnHTML}
-                <div onclick="openProduct('${id}')" class="w-full bg-neutral-900 flex items-center justify-center overflow-hidden rounded-t-2xl cursor-pointer">
-                    <img src="${mainImg}" alt="${p.title || 'Product'}" loading="lazy" decoding="async" class="w-full h-auto max-h-40 object-contain group-hover:scale-105 transition-transform duration-300">
+                <div onclick="openProduct('${id}')" class="w-full h-28 sm:h-32 bg-neutral-900 flex items-center justify-center overflow-hidden rounded-t-2xl cursor-pointer">
+                    <img src="${mainImg}" alt="${p.title || 'Product'}" loading="lazy" decoding="async" class="w-full h-full object-contain p-1">
                 </div>
                 <div onclick="openProduct('${id}')" class="px-2 pt-2 pb-1 cursor-pointer">
-                    <p class="text-[11px] text-gray-100 font-semibold leading-snug break-words line-clamp-2 group-hover:text-blue-400 transition-colors">${p.title || ''}</p>
+                    <p class="text-[11px] text-gray-100 font-semibold leading-snug break-words line-clamp-2 hover:text-blue-400 transition-colors">${p.title || ''}</p>
                 </div>
                 <div class="px-2 pb-2 pt-1.5 flex items-end justify-between border-t border-neutral-800/80 gap-1">
                     <div class="flex flex-col gap-0.5">
@@ -1868,15 +1883,13 @@
 
             const imageList = getProductImages(p);
 
-            // Primary display image setup
             document.getElementById('modalImageContainer').innerHTML = `
-                <img id="mainProductImg" src="${imageList[0]}" decoding="async" class="object-contain h-full w-full transition-all duration-300 rounded-lg">
+                <img id="mainProductImg" src="${imageList[0]}" decoding="async" class="object-contain h-full w-full transition-all duration-200 rounded-lg">
                 <span class="absolute bottom-2 right-2 bg-black/70 text-gray-200 text-[9px] px-2 py-0.5 rounded-full border border-white/10 pointer-events-none">
                     <i class="fa fa-search-plus mr-0.5 text-blue-400"></i> জুম করুন
                 </span>
             `;
 
-            // Thumbnails gallery setup
             const thumbContainer = document.getElementById('modalThumbnailContainer');
             thumbContainer.innerHTML = '';
 
@@ -2014,7 +2027,7 @@
             }
         }
 
-        /* --- Realtime Messaging --- */
+        /* --- Realtime Messaging (with Listener Cleanup) --- */
         function sendMessage(e) {
             e.preventDefault();
             const phone = localStorage.getItem('userPhone');
@@ -2040,6 +2053,13 @@
         function loadMyMessages() {
             const phone = localStorage.getItem('userPhone');
             const list = document.getElementById('my-messages-list');
+
+            if (messagesListenerRef && messagesListenerCb) {
+                messagesListenerRef.off('value', messagesListenerCb);
+                messagesListenerRef = null;
+                messagesListenerCb = null;
+            }
+
             if(!phone) { 
                 list.innerHTML = `
                 <div class="text-center py-12 px-4 text-gray-500 flex flex-col items-center justify-center h-full">
@@ -2054,8 +2074,9 @@
                 </div>`; 
                 return; 
             }
-            
-            db.ref('messages').orderByChild('senderPhone').equalTo(phone).on('value', (s) => {
+
+            const ref = db.ref('messages').orderByChild('senderPhone').equalTo(phone);
+            const cb = (s) => {
                 list.innerHTML = '';
                 if (!s.exists()) {
                     list.innerHTML = `
@@ -2068,10 +2089,10 @@
                     </div>`;
                     return;
                 }
+                let html = '';
                 s.forEach(c => { 
                     const m = c.val(); 
-                    
-                    list.innerHTML += `
+                    html += `
                     <div class="flex justify-end mb-2.5 animate-slide-up">
                         <div class="max-w-[82%]">
                             <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-none shadow-md border border-blue-500/30">
@@ -2085,7 +2106,7 @@
                     </div>`; 
 
                     if(m.reply) { 
-                        list.innerHTML += `
+                        html += `
                         <div class="flex justify-start mb-2.5 gap-2 animate-slide-up">
                             <div class="w-6 h-6 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 flex-shrink-0 mt-0.5">
                                 <i class="fa fa-headset text-[10px]"></i>
@@ -2102,24 +2123,38 @@
                         </div>`; 
                     } 
                 });
+                list.innerHTML = html;
                 list.scrollTop = list.scrollHeight;
-            });
+            };
+
+            messagesListenerRef = ref;
+            messagesListenerCb = cb;
+            ref.on('value', cb);
         }
 
-        /* --- Orders Page --- */
+        /* --- Orders Page (with Listener Cleanup) --- */
         function loadMyOrders() {
             const p = localStorage.getItem('userPhone');
             const list = document.getElementById('order-list');
+
+            if (ordersListenerRef && ordersListenerCb) {
+                ordersListenerRef.off('value', ordersListenerCb);
+                ordersListenerRef = null;
+                ordersListenerCb = null;
+            }
+
             if(!p) { 
                 list.innerHTML = '<div class="text-center py-10 text-gray-500"><p class="mb-3 text-xs">অর্ডার তালিকা দেখতে লগইন করুন</p><button onclick="openAuthModal(false)" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-xs">লগইন / সাইনআপ</button></div>'; 
                 return; 
             }
-            db.ref('orders').orderByChild('accountPhone').equalTo(p).on('value', (s) => {
-                list.innerHTML = '';
+
+            const ref = db.ref('orders').orderByChild('accountPhone').equalTo(p);
+            const cb = (s) => {
                 if(!s.exists()){
                     list.innerHTML = '<p class="text-center py-10 text-gray-500 text-xs">আপনার কোনো অর্ডার ইতিহাস পাওয়া যায়নি</p>';
                     return;
                 }
+                let html = '';
                 s.forEach(c => { 
                     const o = c.val(); 
                     const orderId = c.key;
@@ -2141,7 +2176,7 @@
 
                     const noteHTML = o.note ? `<p>নোট: <span class="text-amber-300">${o.note}</span></p>` : '';
 
-                    list.innerHTML += `
+                    html += `
                     <div class="glass-card p-3.5 rounded-2xl border border-neutral-800/90 shadow-sm animate-slide-up">
                         <div class="flex justify-between items-start mb-2 gap-2">
                             <div>
@@ -2162,7 +2197,12 @@
                         ${cancelButtonHTML}
                     </div>`; 
                 });
-            });
+                list.innerHTML = html;
+            };
+
+            ordersListenerRef = ref;
+            ordersListenerCb = cb;
+            ref.on('value', cb);
         }
 
         /* --- Browser History & Back Button Management --- */
@@ -2216,15 +2256,14 @@
 
         /* --- App Initialization --- */
         window.addEventListener('DOMContentLoaded', () => {
-            syncSiteSettings();
-            loadCategories();
-            loadProducts();
+            showPage('home', document.querySelectorAll('.nav-btn')[0], false);
             updateCartBadge();
             updateWishlistBadge();
             updateRecentBadge();
-            showPage('home', document.querySelectorAll('.nav-btn')[0], false);
+            loadProducts();
+            loadCategories();
+            syncSiteSettings();
             
-            // Set initial history state
             try {
                 history.replaceState({ page: 'home' }, '');
             } catch (err) {}
