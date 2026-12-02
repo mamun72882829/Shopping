@@ -537,6 +537,8 @@
         const SHARE_WORKER_URL = "https://offershop-share.drby6990.workers.dev";
         const PRODUCTS_CACHE_KEY = "offershop_products_cache_v1";
         const CATEGORIES_CACHE_KEY = "offershop_categories_cache_v1";
+        const VISITOR_ID_KEY = "offershop_visitor_id_v1";
+        const SESSION_VISIT_KEY = "offershop_session_visited_v1";
 
         let productsData = {};
         let currentDisplayedIds = [];
@@ -579,6 +581,33 @@
         /* TensorFlow AI Model State for Image Search (Lazy-loaded on demand) */
         let imageSearchModel = null;
         let aiScriptsPromise = null;
+
+        /* --- Realtime Database Visitor Analytics Tracker --- */
+        function trackWebsiteVisitor() {
+            try {
+                let visitorId = localStorage.getItem(VISITOR_ID_KEY);
+                const isNewUniqueVisitor = !visitorId;
+
+                if (isNewUniqueVisitor) {
+                    visitorId = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+                    localStorage.setItem(VISITOR_ID_KEY, visitorId);
+                }
+
+                const alreadyCountedThisSession = sessionStorage.getItem(SESSION_VISIT_KEY) === '1';
+                if (!alreadyCountedThisSession) {
+                    sessionStorage.setItem(SESSION_VISIT_KEY, '1');
+                    db.ref('analytics/totalVisits').transaction((current) => (current || 0) + 1);
+                }
+
+                if (isNewUniqueVisitor) {
+                    db.ref('analytics/uniqueVisitors').transaction((current) => (current || 0) + 1);
+                }
+
+                db.ref('analytics/visitors/' + visitorId).update({
+                    lastVisit: new Date().toISOString()
+                });
+            } catch (_) {}
+        }
 
         function loadScriptOnce(src) {
             return new Promise((resolve, reject) => {
@@ -2263,6 +2292,7 @@
             loadProducts();
             loadCategories();
             syncSiteSettings();
+            trackWebsiteVisitor();
             
             try {
                 history.replaceState({ page: 'home' }, '');
